@@ -1,44 +1,45 @@
 # Python
-__pycache__
-.py[cod]
-.egg-info
+__pycache__/
+*.py[cod]
+*.egg-info/
 
 # Virtual environments
-venv
-.venv
-env
+venv/
+.venv/
+env/
 
 # Django database
-.sqlite3
-.sqlite3-
+db.sqlite3
+*.sqlite3
+*.sqlite3-*
 
 # Patient documents and investigations
-media
-uploads
-patient_documents
-backups
+media/
+uploads/
+patient_documents/
+backups/
 
 # Environment variables and credentials
 .env
-.env.
+.env.*
 !.env.example
-.pem
-.key
+*.pem
+*.key
 secrets.json
 local_settings.py
 
 # Django generated files
-staticfiles
-.log
+staticfiles/
+*.log
 
 # IDE
-.idea
-.vscode
+.idea/
+.vscode/
 
 # Testing
-.pytest_cache
+.pytest_cache/
 .coverage
-htmlcov
+htmlcov/
 
 # Operating system
 .DS_Store
