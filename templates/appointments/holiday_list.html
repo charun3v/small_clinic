@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  {% if can_edit %}
+    <a href="{% url 'holiday_create' %}" class="btn btn-primary btn-sm">+ Add Holiday</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Clinic Holidays</h2>
+    <span class="help-text">Appointment bookings are automatically blocked on holiday dates.</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Holiday / Reason</th>
+          <th>Repeat</th>
+          <th>Notes</th>
+          {% if can_edit %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in holidays %}
+        <tr>
+          <td>
+            <strong>{{ h.date|date:"d M Y" }}</strong>
+            <div class="help-text">{{ h.date|date:"l" }}</div>
+          </td>
+          <td>{{ h.name }}</td>
+          <td>
+            {% if h.recurring_yearly %}<span class="badge badge-teal">Every Year</span>
+            {% else %}<span class="badge badge-gray">One-time</span>{% endif %}
+          </td>
+          <td>{{ h.notes|default:"—" }}</td>
+          {% if can_edit %}
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'holiday_edit' h.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+              <form method="post" action="{% url 'holiday_delete' h.pk %}" data-confirm="Delete holiday '{{ h.name }}'?">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{% if can_edit %}5{% else %}4{% endif %}" class="empty-state">No holidays entered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

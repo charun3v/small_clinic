@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'invoice_list' %}" class="btn btn-secondary btn-sm">&larr; Back to Billing</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><h2 class="card-title">{% if is_new %}Create Bill / Receipt{% else %}Edit Invoice {{ invoice.invoice_number }}{% endif %}</h2></div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="{{ form.patient.id_for_label }}">Patient <span class="req">*</span></label>
+          {{ form.patient }}{{ form.patient.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.visit.id_for_label }}">Related Visit (Optional)</label>
+          {{ form.visit }}{{ form.visit.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.consultation_fee.id_for_label }}">Consultation Fee (&#8377;)</label>
+          {{ form.consultation_fee }}{{ form.consultation_fee.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.investigation_fee.id_for_label }}">Investigation Fee (&#8377;)</label>
+          {{ form.investigation_fee }}{{ form.investigation_fee.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.other_charges.id_for_label }}">Other Charges (&#8377;)</label>
+          {{ form.other_charges }}{{ form.other_charges.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.discount.id_for_label }}">Discount (&#8377;)</label>
+          {{ form.discount }}{{ form.discount.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.payment_status.id_for_label }}">Payment Status</label>
+          {{ form.payment_status }}{{ form.payment_status.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.payment_mode.id_for_label }}">Payment Mode</label>
+          {{ form.payment_mode }}{{ form.payment_mode.errors }}
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.notes.id_for_label }}">Notes</label>
+          {{ form.notes }}{{ form.notes.errors }}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{% if is_new %}Generate Receipt{% else %}Save Changes{% endif %}</button>
+        <a href="{% url 'invoice_list' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

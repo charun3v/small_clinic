@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'patient_create' %}" class="btn btn-primary btn-sm">+ Register Patient</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="search-bar" style="flex:1;">
+      <input type="search" name="q" value="{{ query }}" placeholder="Search by Name, UHID, Phone, or ABHA ID...">
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      {% if query %}<a href="{% url 'patient_list' %}" class="btn btn-secondary btn-sm">Clear</a>{% endif %}
+    </form>
+    <span class="help-text">{{ total_count }} patient{{ total_count|pluralize }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>UHID</th>
+          <th>Patient Name</th>
+          <th>Age / Sex</th>
+          <th>Phone</th>
+          <th>ABHA ID</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in page_obj %}
+        <tr>
+          <td><strong>{{ p.uhid }}</strong></td>
+          <td><a href="{% url 'patient_detail' p.pk %}"><strong>{{ p.full_name }}</strong></a></td>
+          <td>{{ p.age }}y / {{ p.get_gender_display }}</td>
+          <td>{{ p.phone }}</td>
+          <td>
+            {% if p.abha_id %}
+              <span class="badge badge-teal">{{ p.abha_id }}</span>
+              {% if p.abha_verified %}<span class="badge badge-green">Verified</span>{% endif %}
+            {% else %}
+              <span class="help-text">Not added</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'patient_detail' p.pk %}" class="btn btn-secondary btn-sm">Open</a>
+              <a href="{% url 'scan_upload' p.pk %}" class="btn btn-secondary btn-sm">Scan</a>
+              {% if user.can_view_clinical %}
+                <a href="{% url 'visit_create' p.pk %}" class="btn btn-primary btn-sm">New Visit</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No patients found. <a href="{% url 'patient_create' %}">Register the first patient</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="pagination">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-secondary btn-sm" href="?q={{ query }}&page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span class="help-text">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a class="btn btn-secondary btn-sm" href="?q={{ query }}&page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

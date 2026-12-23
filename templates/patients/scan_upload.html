@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-secondary btn-sm">&larr; Back to Patient</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Scan / Upload Investigation or Patient Details</h2>
+    <span class="badge badge-teal">{{ patient.full_name }} ({{ patient.uhid }})</span>
+  </div>
+  <div class="card-body">
+    <p class="help-text" style="margin-top:0;">
+      Take a photo using your phone/tablet camera or choose a JPG, PNG, WEBP, or PDF file (max 10 MB).
+    </p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="{{ form.category.id_for_label }}">Document Type <span class="req">*</span></label>
+          {{ form.category }}{{ form.category.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.title.id_for_label }}">Title / Report Name <span class="req">*</span></label>
+          {{ form.title }}{{ form.title.errors }}
+        </div>
+        {% if form.visit %}
+        <div class="form-group col-span-2">
+          <label for="{{ form.visit.id_for_label }}">Link to Visit (Optional)</label>
+          {{ form.visit }}{{ form.visit.errors }}
+        </div>
+        {% endif %}
+        <div class="form-group col-span-2">
+          <label for="{{ form.file.id_for_label }}">Scan / File <span class="req">*</span></label>
+          {{ form.file }}{{ form.file.errors }}
+          <div id="scanPreview"></div>
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.notes.id_for_label }}">Notes</label>
+          {{ form.notes }}{{ form.notes.errors }}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Upload Scan</button>
+        <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

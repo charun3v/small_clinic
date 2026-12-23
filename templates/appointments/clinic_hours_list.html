@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  {% if can_edit %}
+    <a href="{% url 'clinic_hours_create' %}" class="btn btn-primary btn-sm">+ Add Day / Shift</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Day-of-Week Active Clinic Hours (From – To)</h2>
+    <span class="help-text">You can add multiple shifts per day (e.g. Morning &amp; Evening).</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Day</th>
+          <th>Active Hours / Shifts</th>
+          {% if can_edit %}<th style="width:130px;">Action</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in grouped_hours %}
+        <tr>
+          <td><strong>{{ item.day_label }}</strong></td>
+          <td>
+            {% if item.shifts %}
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                {% for s in item.shifts %}
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  {% if s.is_active %}
+                    <span class="badge badge-green">Open</span>
+                  {% else %}
+                    <span class="badge badge-gray">Inactive</span>
+                  {% endif %}
+                  <strong>{{ s.start_time|time:"H:i" }} &ndash; {{ s.end_time|time:"H:i" }}</strong>
+                  {% if s.shift_label %}<span class="help-text">({{ s.shift_label }})</span>{% endif %}
+                  {% if can_edit %}
+                    <a href="{% url 'clinic_hours_edit' s.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                    <form method="post" action="{% url 'clinic_hours_delete' s.pk %}" data-confirm="Remove this shift?" style="display:inline;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                  {% endif %}
+                </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <span class="badge badge-red">Closed</span>
+            {% endif %}
+          </td>
+          {% if can_edit %}
+          <td>
+            <a href="{% url 'clinic_hours_create' %}?day={{ item.day_val }}" class="btn btn-secondary btn-sm">+ Add Shift</a>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  {% if not is_new %}
+    <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-secondary btn-sm">&larr; Back to Patient</a>
+  {% else %}
+    <a href="{% url 'patient_list' %}" class="btn btn-secondary btn-sm">&larr; Back to Patients</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">{% if is_new %}New Patient Registration{% else %}Edit Patient — {{ patient.uhid }}{% endif %}</h2>
+  </div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+
+      <div class="form-grid-3">
+        <div class="form-group col-span-2">
+          <label for="{{ form.full_name.id_for_label }}">Full Name <span class="req">*</span></label>
+          {{ form.full_name }}{{ form.full_name.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.phone.id_for_label }}">Phone Number <span class="req">*</span></label>
+          {{ form.phone }}{{ form.phone.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.age.id_for_label }}">Age (years) <span class="req">*</span></label>
+          {{ form.age }}{{ form.age.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.date_of_birth.id_for_label }}">Date of Birth</label>
+          {{ form.date_of_birth }}{{ form.date_of_birth.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.gender.id_for_label }}">Gender</label>
+          {{ form.gender }}{{ form.gender.errors }}
+        </div>
+        <div class="form-group col-span-3">
+          <label for="{{ form.address.id_for_label }}">Address</label>
+          {{ form.address }}{{ form.address.errors }}
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;">
+      <h3 style="margin:0 0 12px;font-size:14px;color:var(--primary);">ABHA ID (Ayushman Bharat Health Account)</h3>
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label for="{{ form.abha_id.id_for_label }}">{{ form.abha_id.label }}</label>
+          {{ form.abha_id }}
+          <span class="help-text">{{ form.abha_id.help_text }}</span>
+          {{ form.abha_id.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.abha_address.id_for_label }}">{{ form.abha_address.label }}</label>
+          {{ form.abha_address }}
+          <span class="help-text">{{ form.abha_address.help_text }}</span>
+          {{ form.abha_address.errors }}
+        </div>
+        <div class="form-group" style="justify-content:center;">
+          <div class="checkbox-row">
+            {{ form.abha_verified }}
+            <label for="{{ form.abha_verified.id_for_label }}">{{ form.abha_verified.label }}</label>
+          </div>
+          <span class="help-text">Stored locally; ready for future ABDM sync.</span>
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;">
+      <h3 style="margin:0 0 12px;font-size:14px;color:var(--text-muted);">Medical &amp; Contact Extras (Optional)</h3>
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label for="{{ form.blood_group.id_for_label }}">Blood Group</label>
+          {{ form.blood_group }}{{ form.blood_group.errors }}
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.emergency_contact.id_for_label }}">Emergency Contact</label>
+          {{ form.emergency_contact }}{{ form.emergency_contact.errors }}
+        </div>
+        <div class="form-group col-span-3">
+          <label for="{{ form.allergies.id_for_label }}">Known Allergies</label>
+          {{ form.allergies }}{{ form.allergies.errors }}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{% if is_new %}Register Patient{% else %}Save Changes{% endif %}</button>
+        {% if not is_new %}
+          <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-secondary">Cancel</a>
+        {% else %}
+          <a href="{% url 'patient_list' %}" class="btn btn-secondary">Cancel</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

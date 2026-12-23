@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'appointment_create' %}?patient={{ patient.pk }}" class="btn btn-secondary btn-sm">+ Book Slot</a>
+  <a href="{% url 'scan_upload' patient.pk %}" class="btn btn-secondary btn-sm">+ Scan / Upload</a>
+  <a href="{% url 'patient_edit' patient.pk %}" class="btn btn-secondary btn-sm">Edit Details</a>
+  {% if user.can_view_clinical %}
+    <a href="{% url 'visit_create' patient.pk %}" class="btn btn-primary btn-sm">+ New Visit / Clinical Entry</a>
+  {% endif %}
+  {% if user.can_manage_billing %}
+    <a href="{% url 'invoice_create' %}?patient={{ patient.pk }}" class="btn btn-primary btn-sm">+ New Bill</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Patient Details &amp; ABHA</h2>
+    <span class="badge badge-teal">{{ patient.uhid }}</span>
+  </div>
+  <div class="card-body">
+    <div class="detail-grid">
+      <div>
+        <div class="detail-item-label">Full Name</div>
+        <div class="detail-item-value">{{ patient.full_name }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Age / Gender</div>
+        <div class="detail-item-value">{{ patient.age }} years &bull; {{ patient.get_gender_display }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Phone Number</div>
+        <div class="detail-item-value">{{ patient.phone }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">ABHA Number</div>
+        <div class="detail-item-value">
+          {% if patient.abha_id %}
+            <span class="badge badge-teal">{{ patient.abha_id }}</span>
+            {% if patient.abha_verified %}<span class="badge badge-green">Checked</span>{% endif %}
+          {% else %}—{% endif %}
+        </div>
+      </div>
+      <div>
+        <div class="detail-item-label">ABHA Address</div>
+        <div class="detail-item-value">{{ patient.abha_address|default:"—" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Blood Group</div>
+        <div class="detail-item-value">{{ patient.blood_group|default:"—" }}</div>
+      </div>
+      <div style="grid-column:span 2;">
+        <div class="detail-item-label">Address</div>
+        <div class="detail-item-value">{{ patient.address|default:"—" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Emergency Contact</div>
+        <div class="detail-item-value">{{ patient.emergency_contact|default:"—" }}</div>
+      </div>
+      {% if patient.allergies %}
+      <div style="grid-column:1 / -1;">
+        <div class="alert alert-warning" style="margin:6px 0 0;">
+          <strong>Allergies:</strong> {{ patient.allergies }}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if user.can_view_clinical %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Clinical Visits</h2>
+    <a href="{% url 'visit_create' patient.pk %}" class="btn btn-primary btn-sm">+ New Clinical Entry</a>
+  </div>
+  {% if visits %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Doctor / Consultant</th>
+          <th>Impression</th>
+          <th>Investigation Ordered</th>
+          <th>Follow-up</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in visits %}
+        <tr>
+          <td><strong>{{ v.visit_date|date:"d M Y" }}</strong></td>
+          <td>{{ v.attending_doctor.display_name|default:"—" }}</td>
+          <td>{{ v.impression|truncatewords:8|default:"—" }}</td>
+          <td>{{ v.investigation_ordered|truncatewords:8|default:"—" }}</td>
+          <td>{% if v.follow_up_date %}{{ v.follow_up_date|date:"d M Y" }}{% else %}{{ v.follow_up_plan|truncatewords:5|default:"—" }}{% endif %}</td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'visit_detail' v.pk %}" class="btn btn-secondary btn-sm">Open</a>
+              <a href="{% url 'visit_print' v.pk %}" class="btn btn-secondary btn-sm" target="_blank">Print</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="card-body empty-state">No visits recorded yet.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Scanned Investigations &amp; Patient Documents</h2>
+    <a href="{% url 'scan_upload' patient.pk %}" class="btn btn-primary btn-sm">+ Scan / Upload</a>
+  </div>
+  <div class="card-body">
+    {% if documents %}
+    <div class="scan-grid">
+      {% for doc in documents %}
+      <div class="scan-card">
+        <a href="{{ doc.file.url }}" target="_blank" class="scan-thumb">
+          {% if doc.is_image %}
+            <img src="{{ doc.file.url }}" alt="{{ doc.title }}">
+          {% else %}
+            <span class="scan-pdf-icon">PDF DOCUMENT</span>
+          {% endif %}
+        </a>
+        <div class="scan-meta">
+          <span class="badge badge-gray" style="align-self:flex-start;">{{ doc.get_category_display }}</span>
+          <strong>{{ doc.title }}</strong>
+          <span class="help-text">{{ doc.uploaded_at|date:"d M Y, H:i" }}</span>
+          {% if doc.notes %}<span class="help-text">{{ doc.notes|truncatewords:10 }}</span>{% endif %}
+          <div class="table-actions" style="margin-top:6px;">
+            <a href="{{ doc.file.url }}" target="_blank" class="btn btn-secondary btn-sm">View</a>
+            <form method="post" action="{% url 'scan_delete' doc.pk %}" data-confirm="Delete scan '{{ doc.title }}'?">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <div class="empty-state">No scanned reports or ID documents uploaded yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid {% if user.can_view_billing %}grid-2{% else %}grid-1{% endif %}">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Bookings</h2>
+      <a href="{% url 'appointment_create' %}?patient={{ patient.pk }}" class="btn btn-secondary btn-sm">+ Book</a>
+    </div>
+    {% if appointments %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in appointments %}
+          <tr>
+            <td>{{ a.appointment_date|date:"d M Y" }}</td>
+            <td>{{ a.appointment_time|time:"H:i" }}</td>
+            <td><span class="badge badge-blue">{{ a.get_status_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="card-body empty-state">No bookings yet.</div>
+    {% endif %}
+  </div>
+
+  {% if user.can_view_billing %}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Billing History</h2>
+      {% if user.can_manage_billing %}<a href="{% url 'invoice_create' %}?patient={{ patient.pk }}" class="btn btn-secondary btn-sm">+ Bill</a>{% endif %}
+    </div>
+    {% if invoices %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Invoice</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for inv in invoices %}
+          <tr>
+            <td><a href="{% url 'invoice_detail' inv.pk %}">{{ inv.invoice_number }}</a></td>
+            <td>&#8377;{{ inv.total_amount }}</td>
+            <td>
+              {% if inv.payment_status == 'PAID' %}<span class="badge badge-green">Paid</span>
+              {% elif inv.payment_status == 'PENDING' %}<span class="badge badge-amber">Pending</span>
+              {% else %}<span class="badge badge-red">Cancelled</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="card-body empty-state">No invoices yet.</div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

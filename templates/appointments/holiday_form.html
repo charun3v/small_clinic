@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'holiday_list' %}" class="btn btn-secondary btn-sm">&larr; Back to Holidays</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><h2 class="card-title">{% if is_new %}Enter Holiday{% else %}Edit Holiday{% endif %}</h2></div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="{{ form.date.id_for_label }}">Date <span class="req">*</span></label>
+          {{ form.date }}{{ form.date.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.name.id_for_label }}">Holiday / Reason <span class="req">*</span></label>
+          {{ form.name }}{{ form.name.errors }}
+        </div>
+        <div class="form-group col-span-2">
+          <div class="checkbox-row">{{ form.recurring_yearly }} <label for="{{ form.recurring_yearly.id_for_label }}">Repeat every year on this date</label></div>
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.notes.id_for_label }}">Notes (Optional)</label>
+          {{ form.notes }}{{ form.notes.errors }}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Holiday</button>
+        <a href="{% url 'holiday_list' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

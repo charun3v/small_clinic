@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'scan_upload' patient.pk %}?visit={{ visit.pk }}&category=INVESTIGATION" class="btn btn-secondary btn-sm">+ Scan Investigation</a>
+  <a href="{% url 'visit_print' visit.pk %}" class="btn btn-secondary btn-sm" target="_blank">Print Summary</a>
+  <a href="{% url 'visit_edit' visit.pk %}" class="btn btn-primary btn-sm">Edit Record</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title"><a href="{% url 'patient_detail' patient.pk %}">{{ patient.full_name }}</a> ({{ patient.uhid }})</h2>
+      <div class="help-text">
+        {{ patient.age }}y / {{ patient.get_gender_display }} &bull; {{ patient.phone }}
+        {% if patient.abha_id %} &bull; ABHA: <strong>{{ patient.abha_id }}</strong>{% endif %}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div><strong>{{ visit.visit_date|date:"d M Y, H:i" }}</strong></div>
+      <div class="help-text">{{ visit.attending_doctor.display_name|default:"No doctor assigned" }}</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="grid grid-3" style="margin-bottom:16px;padding:12px;background:var(--surface-alt);border-radius:var(--radius-sm);border:1px solid var(--border);">
+      <div><span class="detail-item-label">BP:</span> <strong>{{ visit.blood_pressure|default:"—" }}</strong></div>
+      <div><span class="detail-item-label">Pulse:</span> <strong>{% if visit.pulse_bpm %}{{ visit.pulse_bpm }} bpm{% else %}—{% endif %}</strong></div>
+      <div><span class="detail-item-label">Temp:</span> <strong>{% if visit.temperature_f %}{{ visit.temperature_f }} °F{% else %}—{% endif %}</strong></div>
+      <div><span class="detail-item-label">SpO₂:</span> <strong>{% if visit.spo2_percent %}{{ visit.spo2_percent }}%{% else %}—{% endif %}</strong></div>
+      <div><span class="detail-item-label">Weight:</span> <strong>{% if visit.weight_kg %}{{ visit.weight_kg }} kg{% else %}—{% endif %}</strong></div>
+      <div><span class="detail-item-label">Height:</span> <strong>{% if visit.height_cm %}{{ visit.height_cm }} cm{% else %}—{% endif %}</strong></div>
+    </div>
+
+    <div class="clinical-section"><h4>Clinical Details / Complaints</h4><p>{{ visit.chief_complaints|default:"—" }}</p></div>
+    {% if visit.examination_notes %}
+      <div class="clinical-section"><h4>Examination Findings</h4><p>{{ visit.examination_notes }}</p></div>
+    {% endif %}
+    <div class="clinical-section"><h4>Investigation Ordered</h4><p>{{ visit.investigation_ordered|default:"—" }}</p></div>
+    <div class="clinical-section"><h4>Impression</h4><p>{{ visit.impression|default:"—" }}</p></div>
+    <div class="clinical-section"><h4>Plan</h4><p>{{ visit.plan|default:"—" }}</p></div>
+    <div class="clinical-section"><h4>Advice</h4><p>{{ visit.advice|default:"—" }}</p></div>
+    <div class="clinical-section">
+      <h4>Follow-up Plan</h4>
+      <p>{{ visit.follow_up_plan|default:"—" }}</p>
+      {% if visit.follow_up_date %}
+        <div style="margin-top:8px;">
+          <span class="badge badge-teal">Next Follow-up: {{ visit.follow_up_date|date:"d M Y" }}</span>
+          <a href="{% url 'appointment_create' %}?patient={{ patient.pk }}&date={{ visit.follow_up_date|date:'Y-m-d' }}" class="btn btn-secondary btn-sm" style="margin-left:8px;">Book Follow-up Slot</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Scanned Investigations for This Visit</h2>
+    <a href="{% url 'scan_upload' patient.pk %}?visit={{ visit.pk }}&category=INVESTIGATION" class="btn btn-primary btn-sm">+ Upload Scan</a>
+  </div>
+  <div class="card-body">
+    {% if scans %}
+    <div class="scan-grid">
+      {% for doc in scans %}
+      <div class="scan-card">
+        <a href="{{ doc.file.url }}" target="_blank" class="scan-thumb">
+          {% if doc.is_image %}<img src="{{ doc.file.url }}" alt="{{ doc.title }}">{% else %}<span class="scan-pdf-icon">PDF</span>{% endif %}
+        </a>
+        <div class="scan-meta">
+          <strong>{{ doc.title }}</strong>
+          <span class="help-text">{{ doc.get_category_display }} &bull; {{ doc.uploaded_at|date:"d M Y" }}</span>
+          <a href="{{ doc.file.url }}" target="_blank" class="btn btn-secondary btn-sm" style="margin-top:4px;align-self:flex-start;">Open File</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <div class="empty-state">No scans attached to this visit yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

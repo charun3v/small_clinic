@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print Receipt</button>
+  {% if user.can_manage_billing %}
+    <a href="{% url 'invoice_edit' invoice.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+  {% endif %}
+  <a href="{% url 'invoice_list' %}" class="btn btn-secondary btn-sm">&larr; Back</a>
+{% endblock %}
+{% block content %}
+<div class="print-sheet">
+  <div class="rx-header">
+    <div>
+      <h2 style="margin:0;color:var(--primary);">{{ CLINIC_NAME }}</h2>
+      <div class="help-text">{{ CLINIC_ADDRESS }} &bull; {{ CLINIC_PHONE }}</div>
+    </div>
+    <div style="text-align:right;">
+      <strong>RECEIPT: {{ invoice.invoice_number }}</strong>
+      <div class="help-text">{{ invoice.created_at|date:"d M Y, H:i" }}</div>
+    </div>
+  </div>
+
+  <div class="detail-grid" style="margin-bottom:18px;">
+    <div><span class="detail-item-label">Patient:</span> <strong>{{ invoice.patient.full_name }}</strong></div>
+    <div><span class="detail-item-label">UHID:</span> {{ invoice.patient.uhid }}</div>
+    <div><span class="detail-item-label">Phone:</span> {{ invoice.patient.phone }}</div>
+    <div><span class="detail-item-label">ABHA ID:</span> {{ invoice.patient.abha_id|default:"—" }}</div>
+    <div><span class="detail-item-label">Status:</span> <strong>{{ invoice.get_payment_status_display }}</strong></div>
+    <div><span class="detail-item-label">Payment Mode:</span> {{ invoice.get_payment_mode_display }}</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Description</th><th style="text-align:right;">Amount (&#8377;)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Consultation Fee</td><td style="text-align:right;">{{ invoice.consultation_fee }}</td></tr>
+      <tr><td>Investigation / Lab Charges</td><td style="text-align:right;">{{ invoice.investigation_fee }}</td></tr>
+      <tr><td>Other Charges</td><td style="text-align:right;">{{ invoice.other_charges }}</td></tr>
+      {% if invoice.discount %}
+      <tr><td>Discount</td><td style="text-align:right;">-{{ invoice.discount }}</td></tr>
+      {% endif %}
+      <tr>
+        <td><strong>Total Payable</strong></td>
+        <td style="text-align:right;font-size:17px;"><strong>&#8377;{{ invoice.total_amount }}</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  {% if invoice.notes %}<p class="help-text" style="margin-top:12px;">Notes: {{ invoice.notes }}</p>{% endif %}
+  <div style="margin-top:34px;display:flex;justify-content:space-between;">
+    <span class="help-text">Received by: {{ invoice.created_by.display_name|default:"Cashier" }}</span>
+    <span class="help-text">Authorized Signature</span>
+  </div>
+</div>
+{% endblock %}

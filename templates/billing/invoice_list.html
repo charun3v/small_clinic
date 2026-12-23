@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  {% if user.can_manage_billing %}
+    <a href="{% url 'invoice_create' %}" class="btn btn-primary btn-sm">+ New Bill / Receipt</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid grid-2" style="margin-bottom:16px;">
+  <div class="stat-card">
+    <div class="stat-label">Collected Today</div>
+    <div class="stat-value">&#8377;{{ today_total|floatformat:2 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Pending Dues</div>
+    <div class="stat-value">&#8377;{{ pending_total|floatformat:2 }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Invoices &amp; Receipts</h2>
+    <form method="get" class="search-bar">
+      <select name="status" onchange="this.form.submit()" style="width:auto;">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Receipt #</th>
+          <th>Date</th>
+          <th>Patient</th>
+          <th>Amount</th>
+          <th>Mode</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in page_obj %}
+        <tr>
+          <td><strong>{{ inv.invoice_number }}</strong></td>
+          <td>{{ inv.created_at|date:"d M Y, H:i" }}</td>
+          <td><a href="{% url 'patient_detail' inv.patient_id %}">{{ inv.patient.full_name }}</a></td>
+          <td><strong>&#8377;{{ inv.total_amount }}</strong></td>
+          <td>{{ inv.get_payment_mode_display }}</td>
+          <td>
+            {% if inv.payment_status == 'PAID' %}<span class="badge badge-green">Paid</span>
+            {% elif inv.payment_status == 'PENDING' %}<span class="badge badge-amber">Pending</span>
+            {% else %}<span class="badge badge-red">Cancelled</span>{% endif %}
+          </td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'invoice_detail' inv.pk %}" class="btn btn-secondary btn-sm">Receipt</a>
+              {% if user.can_manage_billing %}
+                <a href="{% url 'invoice_edit' inv.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty-state">No invoices recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

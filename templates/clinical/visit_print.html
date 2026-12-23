@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print Now</button>
+  <a href="{% url 'visit_detail' visit.pk %}" class="btn btn-secondary btn-sm">&larr; Back to Visit</a>
+{% endblock %}
+{% block content %}
+<div class="print-sheet">
+  <div class="rx-header">
+    <div>
+      <h2 style="margin:0;color:var(--primary);">{{ CLINIC_NAME }}</h2>
+      <div class="help-text">{{ CLINIC_ADDRESS }} &bull; {{ CLINIC_PHONE }}</div>
+    </div>
+    <div style="text-align:right;">
+      <strong>{{ visit.attending_doctor.display_name|default:"Attending Physician" }}</strong>
+      {% if visit.attending_doctor.specialization %}<div class="help-text">{{ visit.attending_doctor.specialization }}</div>{% endif %}
+      {% if visit.attending_doctor.registration_number %}<div class="help-text">Reg: {{ visit.attending_doctor.registration_number }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="detail-grid" style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+    <div><span class="detail-item-label">Patient:</span> <strong>{{ patient.full_name }}</strong> ({{ patient.uhid }})</div>
+    <div><span class="detail-item-label">Age / Gender:</span> {{ patient.age }}y / {{ patient.get_gender_display }}</div>
+    <div><span class="detail-item-label">Date:</span> {{ visit.visit_date|date:"d M Y, H:i" }}</div>
+    <div><span class="detail-item-label">Phone:</span> {{ patient.phone }}</div>
+    <div><span class="detail-item-label">ABHA ID:</span> {{ patient.abha_id|default:"—" }}</div>
+    <div><span class="detail-item-label">Vitals:</span>
+      {% if visit.blood_pressure %}BP {{ visit.blood_pressure }}{% endif %}
+      {% if visit.pulse_bpm %} &bull; PR {{ visit.pulse_bpm }}{% endif %}
+      {% if visit.temperature_f %} &bull; T {{ visit.temperature_f }}°F{% endif %}
+      {% if visit.spo2_percent %} &bull; SpO₂ {{ visit.spo2_percent }}%{% endif %}
+      {% if visit.weight_kg %} &bull; Wt {{ visit.weight_kg }}kg{% endif %}
+    </div>
+  </div>
+
+  {% if visit.chief_complaints %}<div class="clinical-section"><h4>Clinical Details</h4><p>{{ visit.chief_complaints }}</p></div>{% endif %}
+  {% if visit.impression %}<div class="clinical-section"><h4>Impression</h4><p>{{ visit.impression }}</p></div>{% endif %}
+  {% if visit.investigation_ordered %}<div class="clinical-section"><h4>Investigation Ordered</h4><p>{{ visit.investigation_ordered }}</p></div>{% endif %}
+  {% if visit.plan %}<div class="clinical-section"><h4>Plan</h4><p>{{ visit.plan }}</p></div>{% endif %}
+  {% if visit.advice %}<div class="clinical-section"><h4>Advice</h4><p>{{ visit.advice }}</p></div>{% endif %}
+  {% if visit.follow_up_plan or visit.follow_up_date %}
+  <div class="clinical-section">
+    <h4>Follow-up Plan</h4>
+    <p>{{ visit.follow_up_plan }}{% if visit.follow_up_date %}{% if visit.follow_up_plan %} — {% endif %}Next Visit: {{ visit.follow_up_date|date:"d M Y" }}{% endif %}</p>
+  </div>
+  {% endif %}
+
+  <div style="margin-top:46px;display:flex;justify-content:space-between;align-items:flex-end;">
+    <div class="help-text">Generated from {{ CLINIC_NAME }}</div>
+    <div style="text-align:center;border-top:1px solid var(--text);padding-top:6px;min-width:190px;">
+      <strong>{{ visit.attending_doctor.display_name|default:"Doctor Signature" }}</strong>
+    </div>
+  </div>
+</div>
+{% endblock %}

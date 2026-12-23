@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'clinic_hours_list' %}" class="btn btn-secondary btn-sm">Clinic Hours</a>
+  <a href="{% url 'holiday_list' %}" class="btn btn-secondary btn-sm">Holidays</a>
+  <a href="{% url 'appointment_create' %}?date={{ selected_date|date:'Y-m-d' }}" class="btn btn-primary btn-sm">+ Book Appointment</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="search-bar">
+      <label for="dateFilter" style="font-size:13px;">Date:</label>
+      <input type="date" id="dateFilter" name="date" value="{{ selected_date|date:'Y-m-d' }}" style="width:auto;">
+      <select name="status" style="width:auto;">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      {% if show_all %}
+        <a href="{% url 'appointment_list' %}?date={{ selected_date|date:'Y-m-d' }}" class="btn btn-secondary btn-sm">Selected Day</a>
+      {% else %}
+        <a href="{% url 'appointment_list' %}?show=all" class="btn btn-secondary btn-sm">Show All Dates</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if not show_all %}
+  <div class="card-body compact" style="border-bottom:1px solid var(--border);background:var(--surface-alt);">
+    {% if day_status.is_holiday %}
+      <span class="badge badge-red">Holiday</span> <strong>{{ day_status.holiday_name }}</strong> — No bookings allowed on {{ selected_date|date:"D, d M Y" }}.
+    {% elif not day_status.is_open %}
+      <span class="badge badge-amber">Closed</span> Clinic is closed on {{ day_status.day_name }}s.
+    {% else %}
+      <span class="badge badge-teal">Open</span> {{ day_status.day_name }} hours:
+      {% for s in day_status.shifts %}
+        <strong>{{ s.start_time|time:"H:i" }}–{{ s.end_time|time:"H:i" }}</strong>{% if s.shift_label %} ({{ s.shift_label }}){% endif %}{% if not forloop.last %}, {% endif %}
+      {% endfor %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date &amp; Time</th>
+          <th>Patient Details</th>
+          <th>Phone</th>
+          <th>Address</th>
+          <th>Doctor</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td>
+            <strong>{{ a.appointment_time|time:"H:i" }}</strong>
+            <div class="help-text">{{ a.appointment_date|date:"d M Y" }}</div>
+          </td>
+          <td>
+            {% if a.patient %}
+              <a href="{% url 'patient_detail' a.patient_id %}"><strong>{{ a.patient_name }}</strong></a>
+              <span class="badge badge-teal">{{ a.patient.uhid }}</span>
+            {% else %}
+              <strong>{{ a.patient_name }}</strong>
+            {% endif %}
+            <div class="help-text">Age: {{ a.age }}{% if a.reason %} &bull; {{ a.reason }}{% endif %}</div>
+          </td>
+          <td>{{ a.phone }}</td>
+          <td style="max-width:200px;">{{ a.address|truncatewords:10 }}</td>
+          <td>{{ a.assigned_to.display_name|default:"Any" }}</td>
+          <td>
+            <form method="post" action="{% url 'appointment_status' a.pk %}">
+              {% csrf_token %}
+              <select name="status" onchange="this.form.submit()" style="width:auto;padding:4px 8px;font-size:12.5px;">
+                {% for val, label in status_choices %}
+                  <option value="{{ val }}" {% if a.status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'appointment_edit' a.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+              {% if not a.patient %}
+                <a href="{% url 'appointment_register_patient' a.pk %}" class="btn btn-primary btn-sm">Register</a>
+              {% elif user.can_view_clinical %}
+                <a href="{% url 'visit_create' a.patient_id %}?appointment={{ a.pk }}" class="btn btn-primary btn-sm">Visit</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty-state">No appointments found for this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

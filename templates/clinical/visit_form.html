@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-secondary btn-sm">&larr; Back to Patient</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body compact" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:var(--surface-alt);">
+    <div>
+      <strong>{{ patient.full_name }}</strong> ({{ patient.uhid }}) &nbsp;&bull;&nbsp;
+      {{ patient.age }}y / {{ patient.get_gender_display }} &nbsp;&bull;&nbsp; {{ patient.phone }}
+      {% if patient.abha_id %}&nbsp;&bull;&nbsp; <span class="badge badge-teal">ABHA: {{ patient.abha_id }}</span>{% endif %}
+    </div>
+    {% if patient.allergies %}
+      <span class="badge badge-red">Allergy: {{ patient.allergies|truncatewords:6 }}</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">{% if is_clinician %}Enter Clinical Details{% else %}Enter Vitals &amp; Triage Notes (Nurse){% endif %}</h2>
+    <span class="help-text">Logged in as {{ user.get_role_display }}</span>
+  </div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+
+      <h3 style="margin:0 0 10px;font-size:14px;color:var(--primary);">Vitals &amp; Attending Doctor</h3>
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label for="{{ form.attending_doctor.id_for_label }}">Doctor / Consultant</label>
+          {{ form.attending_doctor }}{{ form.attending_doctor.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.blood_pressure.id_for_label }}">Blood Pressure (mmHg)</label>
+          {{ form.blood_pressure }}{{ form.blood_pressure.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.pulse_bpm.id_for_label }}">Pulse (bpm)</label>
+          {{ form.pulse_bpm }}{{ form.pulse_bpm.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.temperature_f.id_for_label }}">Temperature (°F)</label>
+          {{ form.temperature_f }}{{ form.temperature_f.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.spo2_percent.id_for_label }}">SpO₂ (%)</label>
+          {{ form.spo2_percent }}{{ form.spo2_percent.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.weight_kg.id_for_label }}">Weight (kg)</label>
+          {{ form.weight_kg }}{{ form.weight_kg.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.height_cm.id_for_label }}">Height (cm)</label>
+          {{ form.height_cm }}{{ form.height_cm.errors }}
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.chief_complaints.id_for_label }}">Clinical Details / Presenting Complaints</label>
+          {{ form.chief_complaints }}{{ form.chief_complaints.errors }}
+        </div>
+      </div>
+
+      {% if is_clinician %}
+      <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+      <h3 style="margin:0 0 12px;font-size:14px;color:var(--primary);">Consultation Record</h3>
+      <div class="form-grid">
+        <div class="form-group col-span-2">
+          <label for="{{ form.examination_notes.id_for_label }}">Examination Findings</label>
+          {{ form.examination_notes }}{{ form.examination_notes.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.investigation_ordered.id_for_label }}">Investigation Ordered</label>
+          {{ form.investigation_ordered }}{{ form.investigation_ordered.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.impression.id_for_label }}">Impression</label>
+          {{ form.impression }}{{ form.impression.errors }}
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.plan.id_for_label }}">Plan</label>
+          {{ form.plan }}{{ form.plan.errors }}
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.advice.id_for_label }}">Advice</label>
+          {{ form.advice }}{{ form.advice.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.follow_up_plan.id_for_label }}">Follow-up Plan</label>
+          {{ form.follow_up_plan }}{{ form.follow_up_plan.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.follow_up_date.id_for_label }}">Next Follow-up Date (Optional)</label>
+          {{ form.follow_up_date }}{{ form.follow_up_date.errors }}
+        </div>
+      </div>
+      {% else %}
+      <div class="alert alert-info" style="margin-top:16px;">
+        Investigation Ordered, Impression, Plan, Advice, and Follow-up Plan can be completed by a <strong>Doctor</strong> or <strong>Consultant</strong> after saving vitals.
+      </div>
+      {% endif %}
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{% if is_new %}Save Record{% else %}Update Record{% endif %}</button>
+        <a href="{% if not is_new %}{% url 'visit_detail' visit.pk %}{% else %}{% url 'patient_detail' patient.pk %}{% endif %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

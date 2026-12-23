@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'user_list' %}" class="btn btn-secondary btn-sm">&larr; Back to Staff</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><h2 class="card-title">{% if is_new %}Create Staff Account{% else %}Update Staff Account{% endif %}</h2></div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        {% for field in form %}
+          <div class="form-group">
+            {% if field.field.widget.input_type == 'checkbox' %}
+              <div class="checkbox-row">{{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+            {% else %}
+              <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+              {{ field }}
+            {% endif %}
+            {% if field.help_text %}<span class="help-text">{{ field.help_text }}</span>{% endif %}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{% if is_new %}Create User{% else %}Save Changes{% endif %}</button>
+        <a href="{% url 'user_list' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

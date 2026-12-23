@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block topbar_actions %}
+  <a href="{% url 'appointment_create' %}" class="btn btn-secondary btn-sm">+ Book Appointment</a>
+  <a href="{% url 'patient_create' %}" class="btn btn-primary btn-sm">+ Register Patient</a>
+{% endblock %}
+
+{% block content %}
+{% if day_status.is_holiday %}
+  <div class="alert alert-error">
+    <strong>Holiday Today ({{ today|date:"D, d M Y" }}):</strong> {{ day_status.holiday_name }} — Clinic is closed.
+  </div>
+{% elif not day_status.is_open %}
+  <div class="alert alert-warning">
+    <strong>Clinic Closed Today ({{ day_status.day_name }}, {{ today|date:"d M Y" }}):</strong> No active clinic hours set for {{ day_status.day_name }}.
+  </div>
+{% else %}
+  <div class="alert alert-teal">
+    <strong>Open Today ({{ day_status.day_name }}, {{ today|date:"d M Y" }}):</strong>
+    {% for s in day_status.shifts %}
+      {{ s.start_time|time:"H:i" }}–{{ s.end_time|time:"H:i" }}{% if s.shift_label %} ({{ s.shift_label }}){% endif %}{% if not forloop.last %} &nbsp;|&nbsp; {% endif %}
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="grid grid-4" style="margin-bottom:18px;">
+  <div class="stat-card">
+    <div class="stat-label">Registered Patients</div>
+    <div class="stat-value">{{ stats.patients_count }}</div>
+    <div class="stat-sub"><a href="{% url 'patient_list' %}">View all &rarr;</a></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Today's Bookings</div>
+    <div class="stat-value">{{ stats.today_bookings }}</div>
+    <div class="stat-sub">{{ stats.today_waiting }} waiting / booked</div>
+  </div>
+  {% if user.can_view_clinical %}
+  <div class="stat-card">
+    <div class="stat-label">Visits Today</div>
+    <div class="stat-value">{{ stats.today_visits }}</div>
+    <div class="stat-sub"><a href="{% url 'visit_list' %}">Clinical records &rarr;</a></div>
+  </div>
+  {% endif %}
+  {% if user.can_view_billing %}
+  <div class="stat-card">
+    <div class="stat-label">Collection Today</div>
+    <div class="stat-value">&#8377;{{ stats.today_collection|floatformat:0 }}</div>
+    <div class="stat-sub">{{ stats.pending_invoices }} pending bill{{ stats.pending_invoices|pluralize }}</div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Today's Appointments</h2>
+      <a href="{% url 'appointment_list' %}" class="btn btn-secondary btn-sm">Open Queue</a>
+    </div>
+    {% if today_appointments %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Patient</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in today_appointments %}
+          <tr>
+            <td><strong>{{ a.appointment_time|time:"H:i" }}</strong></td>
+            <td>
+              {% if a.patient %}
+                <a href="{% url 'patient_detail' a.patient_id %}">{{ a.patient_name }}</a>
+              {% else %}
+                {{ a.patient_name }}
+              {% endif %}
+              <div class="help-text">{{ a.age }}y &bull; {{ a.phone }}</div>
+            </td>
+            <td>
+              {% if a.status == 'COMPLETED' %}<span class="badge badge-green">{{ a.get_status_display }}</span>
+              {% elif a.status == 'CHECKED_IN' or a.status == 'IN_CONSULTATION' %}<span class="badge badge-teal">{{ a.get_status_display }}</span>
+              {% elif a.status == 'CANCELLED' or a.status == 'NO_SHOW' %}<span class="badge badge-red">{{ a.get_status_display }}</span>
+              {% else %}<span class="badge badge-blue">{{ a.get_status_display }}</span>{% endif %}
+            </td>
+            <td>
+              {% if a.patient and user.can_view_clinical %}
+                <a href="{% url 'visit_create' a.patient_id %}?appointment={{ a.pk }}" class="btn btn-primary btn-sm">See Patient</a>
+              {% elif not a.patient %}
+                <a href="{% url 'appointment_register_patient' a.pk %}" class="btn btn-secondary btn-sm">Register</a>
+              {% else %}
+                <a href="{% url 'patient_detail' a.patient_id %}" class="btn btn-secondary btn-sm">View</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="card-body empty-state">No appointments booked for today.</div>
+    {% endif %}
+  </div>
+
+  <div>
+    {% if user.can_view_clinical %}
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Recent Clinical Visits</h2>
+        <a href="{% url 'visit_list' %}" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+      {% if recent_visits %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Impression</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in recent_visits %}
+            <tr>
+              <td><a href="{% url 'visit_detail' v.pk %}">{{ v.patient.full_name }}</a></td>
+              <td>{{ v.impression|truncatewords:6|default:"—" }}</td>
+              <td>{{ v.visit_date|date:"d M" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="card-body empty-state">No clinical visits recorded yet.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Upcoming Holidays</h2>
+        <a href="{% url 'holiday_list' %}" class="btn btn-secondary btn-sm">Manage</a>
+      </div>
+      {% if upcoming_holidays %}
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            {% for h in upcoming_holidays %}
+            <tr>
+              <td><strong>{{ h.date|date:"d M Y" }}</strong></td>
+              <td>{{ h.name }}</td>
+              <td>{% if h.recurring_yearly %}<span class="badge badge-gray">Yearly</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="card-body empty-state">No upcoming holidays entered.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
