@@ -10,37 +10,37 @@
 <body>
 <div class="auth-page">
   <div class="auth-card">
-    <div class="auth-header">
+    <div class="auth-titlebar">
       <div class="brand-mark">+</div>
-      <h1>{{ CLINIC_NAME }}</h1>
-      <p>{{ CLINIC_SUBTITLE }}</p>
+      <div>
+        <h1>{{ CLINIC_NAME }}</h1>
+        <p>{{ CLINIC_SUBTITLE }}</p>
+      </div>
     </div>
 
-    {% if form.errors %}
-      <div class="alert alert-error">Invalid username or password. Please try again.</div>
-    {% endif %}
+    <div class="auth-body">
+      {% if form.errors %}
+        <div class="alert alert-error">Invalid username or password.</div>
+      {% endif %}
 
-    <form method="post">
-      {% csrf_token %}
-      <div class="form-group">
-        <label for="id_username">Username</label>
-        <input type="text" name="username" id="id_username" autofocus required placeholder="Enter username">
-      </div>
-      <div class="form-group">
-        <label for="id_password">Password</label>
-        <input type="password" name="password" id="id_password" required placeholder="Enter password">
-      </div>
-      <input type="hidden" name="next" value="{{ next }}">
-      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px;">Sign In</button>
-    </form>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="id_username">Username</label>
+          <input type="text" name="username" id="id_username" autofocus required placeholder="Enter username">
+        </div>
+        <div class="form-group">
+          <label for="id_password">Password</label>
+          <input type="password" name="password" id="id_password" required placeholder="Enter password">
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:6px;">Sign In</button>
+      </form>
 
-    <div class="demo-box">
-      <strong>Seeded Demo Staff Accounts</strong> (password: <code>clinic123</code>):<br>
-      Admin: <code>admin</code> &nbsp;|&nbsp;
-      Doctor: <code>doctor</code> &nbsp;|&nbsp;
-      Consultant: <code>consultant</code><br>
-      Nurse: <code>nurse</code> &nbsp;|&nbsp;
-      Cashier: <code>cashier</code>
+      <div class="demo-box">
+        <strong>Demo Accounts</strong> (password: <code>clinic123</code>)<br>
+        <code>admin</code> &bull; <code>doctor</code> &bull; <code>consultant</code> &bull; <code>nurse</code> &bull; <code>cashier</code>
+      </div>
     </div>
   </div>
 </div>

@@ -3,8 +3,10 @@
   <a href="{% url 'appointment_create' %}?patient={{ patient.pk }}" class="btn btn-secondary btn-sm">+ Book Slot</a>
   <a href="{% url 'scan_upload' patient.pk %}" class="btn btn-secondary btn-sm">+ Scan / Upload</a>
   <a href="{% url 'patient_edit' patient.pk %}" class="btn btn-secondary btn-sm">Edit Details</a>
-  {% if user.can_view_clinical %}
+  {% if user.can_edit_clinical %}
     <a href="{% url 'visit_create' patient.pk %}" class="btn btn-primary btn-sm">+ New Visit / Clinical Entry</a>
+  {% elif user.can_enter_vitals %}
+    <a href="{% url 'visit_create' patient.pk %}" class="btn btn-primary btn-sm">+ Enter Vitals</a>
   {% endif %}
   {% if user.can_manage_billing %}
     <a href="{% url 'invoice_create' %}?patient={{ patient.pk }}" class="btn btn-primary btn-sm">+ New Bill</a>
@@ -54,7 +56,11 @@
       </div>
       <div>
         <div class="detail-item-label">Emergency Contact</div>
-        <div class="detail-item-value">{{ patient.emergency_contact|default:"—" }}</div>
+        <div class="detail-item-value">
+          {% if patient.emergency_contact or patient.emergency_contact_phone %}
+            {{ patient.emergency_contact|default:"—" }}{% if patient.emergency_contact_phone %} &bull; {{ patient.emergency_contact_phone }}{% endif %}
+          {% else %}—{% endif %}
+        </div>
       </div>
       {% if patient.allergies %}
       <div style="grid-column:1 / -1;">
@@ -89,15 +95,15 @@
       <tbody>
         {% for v in visits %}
         <tr>
-          <td><strong>{{ v.visit_date|date:"d M Y" }}</strong></td>
+          <td><strong>{% if v.consult_date %}{{ v.consult_date|date:"d-M-Y" }}{% else %}{{ v.visit_date|date:"d-M-Y" }}{% endif %}</strong></td>
           <td>{{ v.attending_doctor.display_name|default:"—" }}</td>
           <td>{{ v.impression|truncatewords:8|default:"—" }}</td>
           <td>{{ v.investigation_ordered|truncatewords:8|default:"—" }}</td>
-          <td>{% if v.follow_up_date %}{{ v.follow_up_date|date:"d M Y" }}{% else %}{{ v.follow_up_plan|truncatewords:5|default:"—" }}{% endif %}</td>
+          <td>{% if v.follow_up_date %}{{ v.follow_up_date|date:"d-M-Y" }}{% else %}{{ v.follow_up_plan|truncatewords:5|default:"—" }}{% endif %}</td>
           <td>
             <div class="table-actions">
               <a href="{% url 'visit_detail' v.pk %}" class="btn btn-secondary btn-sm">Open</a>
-              <a href="{% url 'visit_print' v.pk %}" class="btn btn-secondary btn-sm" target="_blank">Print</a>
+              <a href="{% url 'visit_print' v.pk %}" class="btn btn-secondary btn-sm">Print Preview</a>
             </div>
           </td>
         </tr>
@@ -131,7 +137,7 @@
         <div class="scan-meta">
           <span class="badge badge-gray" style="align-self:flex-start;">{{ doc.get_category_display }}</span>
           <strong>{{ doc.title }}</strong>
-          <span class="help-text">{{ doc.uploaded_at|date:"d M Y, H:i" }}</span>
+          <span class="help-text">{{ doc.uploaded_at|date:"d-M-Y, H:i" }}</span>
           {% if doc.notes %}<span class="help-text">{{ doc.notes|truncatewords:10 }}</span>{% endif %}
           <div class="table-actions" style="margin-top:6px;">
             <a href="{{ doc.file.url }}" target="_blank" class="btn btn-secondary btn-sm">View</a>
@@ -163,7 +169,7 @@
         <tbody>
           {% for a in appointments %}
           <tr>
-            <td>{{ a.appointment_date|date:"d M Y" }}</td>
+            <td>{{ a.appointment_date|date:"d-M-Y" }}</td>
             <td>{{ a.appointment_time|time:"H:i" }}</td>
             <td><span class="badge badge-blue">{{ a.get_status_display }}</span></td>
           </tr>

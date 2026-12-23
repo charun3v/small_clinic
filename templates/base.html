@@ -14,28 +14,30 @@
       <div class="brand-mark">+</div>
       <div>
         <div class="brand-title">{{ CLINIC_NAME }}</div>
-        <div class="brand-sub">Clinic Management</div>
+        <div class="brand-sub">Clinic Database</div>
       </div>
     </div>
 
     <div class="nav-section">
-      <div class="nav-label">Main</div>
+      <div class="nav-label">Forms &amp; Records</div>
       <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
-      <a href="{% url 'appointment_list' %}" class="nav-link {% if 'appointment' in request.resolver_match.url_name %}active{% endif %}">Appointments &amp; Bookings</a>
+      <a href="{% url 'appointment_list' %}" class="nav-link {% if 'appointment' in request.resolver_match.url_name %}active{% endif %}">Bookings</a>
       <a href="{% url 'patient_list' %}" class="nav-link {% if 'patient' in request.resolver_match.url_name or 'scan' in request.resolver_match.url_name %}active{% endif %}">Patients &amp; ABHA</a>
       {% if user.can_view_clinical %}
       <a href="{% url 'visit_list' %}" class="nav-link {% if 'visit' in request.resolver_match.url_name %}active{% endif %}">Clinical Visits</a>
       {% endif %}
       {% if user.can_view_billing %}
-      <a href="{% url 'invoice_list' %}" class="nav-link {% if 'invoice' in request.resolver_match.url_name %}active{% endif %}">Billing &amp; Receipts</a>
+      <a href="{% url 'invoice_list' %}" class="nav-link {% if 'invoice' in request.resolver_match.url_name %}active{% endif %}">Billing</a>
       {% endif %}
     </div>
 
     <div class="nav-section">
-      <div class="nav-label">Schedule &amp; Admin</div>
-      <a href="{% url 'clinic_hours_list' %}" class="nav-link {% if 'clinic_hours' in request.resolver_match.url_name %}active{% endif %}">Active Clinic Hours</a>
+      <div class="nav-label">Setup &amp; Admin</div>
+      <a href="{% url 'clinic_hours_list' %}" class="nav-link {% if 'clinic_hours' in request.resolver_match.url_name %}active{% endif %}">Clinic Hours</a>
       <a href="{% url 'holiday_list' %}" class="nav-link {% if 'holiday' in request.resolver_match.url_name %}active{% endif %}">Holidays</a>
       {% if user.can_manage_users %}
+      <a href="{% url 'clinic_settings' %}" class="nav-link {% if request.resolver_match.url_name == 'clinic_settings' %}active{% endif %}">Clinic Settings</a>
+      <a href="{% url 'export_settings' %}" class="nav-link {% if 'export_' in request.resolver_match.url_name or 'import' in request.resolver_match.url_name %}active{% endif %}">Data Transfer</a>
       <a href="{% url 'user_list' %}" class="nav-link {% if 'user_' in request.resolver_match.url_name %}active{% endif %}">Staff &amp; Roles</a>
       {% endif %}
     </div>
@@ -71,6 +73,11 @@
       {% endif %}
       {% block content %}{% endblock %}
     </main>
+
+    <footer class="statusbar">
+      <span>Ready &bull; {{ CLINIC_NAME }}</span>
+      <span>User: <strong>{{ user.username }}</strong> ({{ user.get_role_display }})</span>
+    </footer>
   </div>
 </div>
 <script src="{% static 'js/clinic.js' %}"></script>

@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block topbar_actions %}
   <a href="{% url 'scan_upload' patient.pk %}?visit={{ visit.pk }}&category=INVESTIGATION" class="btn btn-secondary btn-sm">+ Scan Investigation</a>
-  <a href="{% url 'visit_print' visit.pk %}" class="btn btn-secondary btn-sm" target="_blank">Print Summary</a>
-  <a href="{% url 'visit_edit' visit.pk %}" class="btn btn-primary btn-sm">Edit Record</a>
+  <a href="{% url 'visit_print' visit.pk %}" class="btn btn-secondary btn-sm">Print Preview</a>
+  {% if user.can_edit_clinical %}
+    <a href="{% url 'visit_edit' visit.pk %}" class="btn btn-primary btn-sm">Edit Record</a>
+  {% endif %}
 {% endblock %}
 {% block content %}
 <div class="card">
@@ -15,12 +17,12 @@
       </div>
     </div>
     <div style="text-align:right;">
-      <div><strong>{{ visit.visit_date|date:"d M Y, H:i" }}</strong></div>
+      <div><strong>{% if visit.consult_date %}{{ visit.consult_date|date:"d-M-Y" }}{% else %}{{ visit.visit_date|date:"d-M-Y, H:i" }}{% endif %}</strong></div>
       <div class="help-text">{{ visit.attending_doctor.display_name|default:"No doctor assigned" }}</div>
     </div>
   </div>
   <div class="card-body">
-    <div class="grid grid-3" style="margin-bottom:16px;padding:12px;background:var(--surface-alt);border-radius:var(--radius-sm);border:1px solid var(--border);">
+    <div class="grid grid-3" style="margin-bottom:10px;padding:7px 10px;background:var(--surface-alt);border-radius:var(--radius-sm);border:1px solid var(--border);">
       <div><span class="detail-item-label">BP:</span> <strong>{{ visit.blood_pressure|default:"—" }}</strong></div>
       <div><span class="detail-item-label">Pulse:</span> <strong>{% if visit.pulse_bpm %}{{ visit.pulse_bpm }} bpm{% else %}—{% endif %}</strong></div>
       <div><span class="detail-item-label">Temp:</span> <strong>{% if visit.temperature_f %}{{ visit.temperature_f }} °F{% else %}—{% endif %}</strong></div>
@@ -29,22 +31,35 @@
       <div><span class="detail-item-label">Height:</span> <strong>{% if visit.height_cm %}{{ visit.height_cm }} cm{% else %}—{% endif %}</strong></div>
     </div>
 
+    {% if visit.history %}
+      <div class="clinical-section"><h4>History</h4><p>{{ visit.history }}</p></div>
+    {% endif %}
     <div class="clinical-section"><h4>Clinical Details / Complaints</h4><p>{{ visit.chief_complaints|default:"—" }}</p></div>
     {% if visit.examination_notes %}
       <div class="clinical-section"><h4>Examination Findings</h4><p>{{ visit.examination_notes }}</p></div>
     {% endif %}
     <div class="clinical-section"><h4>Investigation Ordered</h4><p>{{ visit.investigation_ordered|default:"—" }}</p></div>
     <div class="clinical-section"><h4>Impression</h4><p>{{ visit.impression|default:"—" }}</p></div>
-    <div class="clinical-section"><h4>Plan</h4><p>{{ visit.plan|default:"—" }}</p></div>
+    <div class="clinical-section"><h4>Plan/Discussion</h4><p>{{ visit.plan|default:"—" }}</p></div>
     <div class="clinical-section"><h4>Advice</h4><p>{{ visit.advice|default:"—" }}</p></div>
     <div class="clinical-section">
       <h4>Follow-up Plan</h4>
       <p>{{ visit.follow_up_plan|default:"—" }}</p>
       {% if visit.follow_up_date %}
-        <div style="margin-top:8px;">
-          <span class="badge badge-teal">Next Follow-up: {{ visit.follow_up_date|date:"d M Y" }}</span>
-          <a href="{% url 'appointment_create' %}?patient={{ patient.pk }}&date={{ visit.follow_up_date|date:'Y-m-d' }}" class="btn btn-secondary btn-sm" style="margin-left:8px;">Book Follow-up Slot</a>
+        <div style="margin-top:6px;">
+          <span class="badge badge-teal">Next Follow-up: {{ visit.follow_up_date|date:"d-M-Y" }}</span>
+          <a href="{% url 'appointment_create' %}?patient={{ patient.pk }}&date={{ visit.follow_up_date|date:'Y-m-d' }}" class="btn btn-secondary btn-sm" style="margin-left:6px;">Book Follow-up Slot</a>
         </div>
+      {% endif %}
+    </div>
+
+    <div class="form-actions">
+      <a href="{% url 'visit_print' visit.pk %}" class="btn btn-secondary">Print Preview</a>
+      {% if user.can_edit_clinical %}
+        <a href="{% url 'visit_create' patient.pk %}" class="btn btn-primary">+ Add new Clinical Entry</a>
+        <a href="{% url 'visit_edit' visit.pk %}" class="btn btn-secondary">Edit This Entry</a>
+      {% elif user.can_enter_vitals %}
+        <a href="{% url 'visit_create' patient.pk %}" class="btn btn-primary">+ Enter Vitals</a>
       {% endif %}
     </div>
   </div>
@@ -65,7 +80,7 @@
         </a>
         <div class="scan-meta">
           <strong>{{ doc.title }}</strong>
-          <span class="help-text">{{ doc.get_category_display }} &bull; {{ doc.uploaded_at|date:"d M Y" }}</span>
+          <span class="help-text">{{ doc.get_category_display }} &bull; {{ doc.uploaded_at|date:"d-M-Y" }}</span>
           <a href="{{ doc.file.url }}" target="_blank" class="btn btn-secondary btn-sm" style="margin-top:4px;align-self:flex-start;">Open File</a>
         </div>
       </div>

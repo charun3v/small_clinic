@@ -45,7 +45,7 @@
         {% for inv in page_obj %}
         <tr>
           <td><strong>{{ inv.invoice_number }}</strong></td>
-          <td>{{ inv.created_at|date:"d M Y, H:i" }}</td>
+          <td>{{ inv.created_at|date:"d-M-Y, H:i" }}</td>
           <td><a href="{% url 'patient_detail' inv.patient_id %}">{{ inv.patient.full_name }}</a></td>
           <td><strong>&#8377;{{ inv.total_amount }}</strong></td>
           <td>{{ inv.get_payment_mode_display }}</td>

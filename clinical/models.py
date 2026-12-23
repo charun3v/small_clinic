@@ -24,6 +24,7 @@ class Visit(models.Model):
         verbose_name="Doctor / Consultant",
     )
     visit_date = models.DateTimeField(auto_now_add=True)
+    consult_date = models.DateField(null=True, blank=True, verbose_name="Date of Consult")
     updated_at = models.DateTimeField(auto_now=True)
 
     # Vitals (Nurse, Doctor, Consultant, Admin)
@@ -35,11 +36,12 @@ class Visit(models.Model):
     height_cm = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True, verbose_name="Height (cm)")
 
     # Clinical Details (Doctor, Consultant, Admin)
+    history = models.TextField(blank=True, verbose_name="History")
     chief_complaints = models.TextField(blank=True, verbose_name="Clinical Details / Complaints")
     examination_notes = models.TextField(blank=True, verbose_name="Examination Findings")
     investigation_ordered = models.TextField(blank=True, verbose_name="Investigation Ordered")
     impression = models.TextField(blank=True, verbose_name="Impression")
-    plan = models.TextField(blank=True, verbose_name="Plan")
+    plan = models.TextField(blank=True, verbose_name="Plan/Discussion")
     advice = models.TextField(blank=True, verbose_name="Advice")
     follow_up_plan = models.TextField(blank=True, verbose_name="Follow-up Plan")
     follow_up_date = models.DateField(null=True, blank=True, verbose_name="Next Follow-up Date")
@@ -56,4 +58,4 @@ class Visit(models.Model):
         ordering = ["-visit_date"]
 
     def __str__(self):
-        return f"Visit #{self.pk} - {self.patient.full_name} ({self.visit_date:%d %b %Y})"
+        return f"Visit #{self.pk} - {self.patient.full_name} ({self.visit_date:%d-%b-%Y})"

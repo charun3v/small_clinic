@@ -22,10 +22,22 @@ class User(AbstractUser):
         blank=True,
         help_text="Optional (e.g. General Physician, Pediatrics, Cardiology).",
     )
+    qualification = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name="Doctor Qualification",
+        help_text="e.g. MBBS, MD (General Medicine)",
+    )
+    designation = models.TextField(
+        blank=True,
+        verbose_name="Designation",
+        help_text="Can be multi-line (e.g. Consultant Physician\nDept. of Internal Medicine).",
+    )
     registration_number = models.CharField(
         max_length=60,
         blank=True,
-        help_text="Optional medical council registration number for doctors/consultants.",
+        verbose_name="Medical Council (MC) Number",
+        help_text="Accepts letters, digits, and special characters (e.g. KMC/2018-45210).",
     )
 
     class Meta:
@@ -54,7 +66,12 @@ class User(AbstractUser):
 
     @property
     def can_enter_vitals(self):
-        return self.is_admin_role or self.role in (self.Role.DOCTOR, self.Role.CONSULTANT, self.Role.NURSE)
+        return self.is_admin_role or self.role in (
+            self.Role.DOCTOR,
+            self.Role.CONSULTANT,
+            self.Role.NURSE,
+            self.Role.CASHIER,
+        )
 
     @property
     def can_view_clinical(self):

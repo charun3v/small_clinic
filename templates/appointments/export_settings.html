@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'export_download' %}" class="btn btn-secondary btn-sm">Download ZIP Now</a>
+  <form method="post" action="{% url 'export_manual_run' %}" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary btn-sm">Export Now to Folders</button>
+  </form>
+{% endblock %}
+{% block content %}
+<div class="alert alert-teal">
+  <strong>File Name Format:</strong> <code>dd_mm_yyyy_mm_hh.zip</code> (example right now: <code>{{ sample_filename }}</code>)<br>
+  Contains CSV files (Patients, Appointments, Clinical Visits, Invoices, Documents Index, Staff, Clinic Hours, Holidays) plus a full <code>clinic_backup.json</code> snapshot. Store backup folders securely as they contain patient records.
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Automatic Export &amp; Destination Folders</h2>
+      {% if cfg.auto_export_enabled %}
+        <span class="badge badge-green">Auto ON</span>
+      {% else %}
+        <span class="badge badge-gray">Auto OFF</span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+
+        <div class="form-group">
+          <div class="checkbox-row">
+            {{ form.auto_export_enabled }}
+            <label for="{{ form.auto_export_enabled.id_for_label }}">Enable Automatic Export</label>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="{{ form.frequency.id_for_label }}">Frequency</label>
+            {{ form.frequency }}{{ form.frequency.errors }}
+          </div>
+          <div class="form-group">
+            <label for="{{ form.export_time.id_for_label }}">Export Time (24-hr)</label>
+            {{ form.export_time }}{{ form.export_time.errors }}
+          </div>
+          <div class="form-group">
+            <label for="{{ form.weekly_day.id_for_label }}">Day of Week (if Weekly)</label>
+            {{ form.weekly_day }}{{ form.weekly_day.errors }}
+          </div>
+          <div class="form-group">
+            <label for="{{ form.monthly_day.id_for_label }}">Day of Month (if Monthly)</label>
+            {{ form.monthly_day }}{{ form.monthly_day.errors }}
+          </div>
+        </div>
+
+        <hr>
+        <div class="pane-subheading">Destination Folders (2 Locations)</div>
+        <div class="form-group">
+          <label for="{{ form.destination_folder_1.id_for_label }}">Destination Folder 1</label>
+          {{ form.destination_folder_1 }}
+          <span class="help-text">{{ form.destination_folder_1.help_text }}</span>
+          {{ form.destination_folder_1.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.destination_folder_2.id_for_label }}">Destination Folder 2</label>
+          {{ form.destination_folder_2 }}
+          <span class="help-text">{{ form.destination_folder_2.help_text }}</span>
+          {{ form.destination_folder_2.errors }}
+        </div>
+
+        {% if cfg.last_auto_export_at %}
+        <div class="help-text" style="margin-top:4px;">
+          Last automatic export: <strong>{{ cfg.last_auto_export_at|date:"d-M-Y, H:i" }}</strong>
+        </div>
+        {% endif %}
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Export Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Manual Export &amp; Notes</h2>
+    </div>
+    <div class="card-body">
+      <p style="margin-top:0;">Run an export anytime to both configured folders, or download the ZIP directly in your browser.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <form method="post" action="{% url 'export_manual_run' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Export Now to Configured Folders</button>
+        </form>
+        <a href="{% url 'export_download' %}" class="btn btn-secondary">Download ZIP Now</a>
+      </div>
+      <div class="demo-box" style="margin-top:6px;">
+        <strong>How Automatic Export Runs:</strong><br>
+        &bull; Runs automatically in the background while the clinic server (<code>runserver</code>) is open.<br>
+        &bull; Checks every 30 seconds against your chosen frequency &amp; time.<br>
+        &bull; Optional Windows Task Scheduler command:<br>
+        <code>.\venv\Scripts\python manage.py run_auto_export</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent Export History</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date &amp; Time</th>
+          <th>Trigger</th>
+          <th>File Name</th>
+          <th>Folder 1 Status</th>
+          <th>Folder 2 Status</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>{{ log.created_at|date:"d-M-Y, H:i" }}</td>
+          <td>
+            {% if log.trigger == 'AUTO' %}<span class="badge badge-teal">Automatic</span>
+            {% else %}<span class="badge badge-blue">Manual</span>{% endif %}
+          </td>
+          <td><code>{{ log.filename }}</code></td>
+          <td style="word-break:break-word;">{{ log.destination_1_status }}</td>
+          <td style="word-break:break-word;">{{ log.destination_2_status }}</td>
+          <td>
+            {% if log.success %}<span class="badge badge-green">OK</span>
+            {% else %}<span class="badge badge-red">Error</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No exports run yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- DATA IMPORT SECTION -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Data Import (Excel / CSV / ZIP)</h2>
+    <span class="badge badge-teal">Admin Only</span>
+  </div>
+  <div class="card-body">
+    <p class="help-text" style="margin-top:0;">
+      Upload an <strong>Excel (<code>.xlsx</code>)</strong>, <strong>CSV (<code>.csv</code>)</strong>, or exported backup <strong>ZIP (<code>.zip</code>)</strong> file.
+      <strong>Duplicate records are automatically rejected/skipped</strong> (checked by UHID, ABHA ID, Name+Phone, Date/Time, Invoice #, and backup IDs).
+    </p>
+    <div style="margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <span class="help-text"><strong>Download CSV Templates:</strong></span>
+      <a href="{% url 'csv_template_download' 'patients' %}" class="btn btn-secondary btn-sm">Patients CSV</a>
+      <a href="{% url 'csv_template_download' 'appointments' %}" class="btn btn-secondary btn-sm">Bookings CSV</a>
+      <a href="{% url 'csv_template_download' 'visits' %}" class="btn btn-secondary btn-sm">Clinical Visits CSV</a>
+      <a href="{% url 'csv_template_download' 'invoices' %}" class="btn btn-secondary btn-sm">Invoices CSV</a>
+      <a href="{% url 'csv_template_download' 'holidays' %}" class="btn btn-secondary btn-sm">Holidays CSV</a>
+    </div>
+    <form method="post" action="{% url 'data_import' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="reg-row" style="align-items:flex-end;">
+        <div class="form-group">
+          <label for="{{ import_form.target.id_for_label }}">Data Type</label>
+          {{ import_form.target }}
+        </div>
+        <div class="form-group">
+          <label for="{{ import_form.file.id_for_label }}">File (<code>.xlsx</code>, <code>.csv</code>, <code>.zip</code>) <span class="req">*</span></label>
+          {{ import_form.file }}
+        </div>
+        <button type="submit" class="btn btn-primary">Import Data</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

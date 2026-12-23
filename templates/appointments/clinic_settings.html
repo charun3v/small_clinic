@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block topbar_actions %}
+  <a href="{% url 'clinic_hours_list' %}" class="btn btn-secondary btn-sm">Clinic Hours</a>
+  <a href="{% url 'appointment_create' %}" class="btn btn-primary btn-sm">Open Booking Calendar</a>
+{% endblock %}
+{% block content %}
+<div class="card" style="max-width:680px;">
+  <div class="card-header">
+    <h2 class="card-title">Clinic Details &amp; Booking Settings</h2>
+    <span class="help-text">Admin Only</span>
+  </div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+
+      <div class="pane-subheading">Clinic Identity (shown on header &amp; printouts)</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="{{ form.clinic_name.id_for_label }}">Clinic Name <span class="req">*</span></label>
+          {{ form.clinic_name }}{{ form.clinic_name.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.clinic_phone.id_for_label }}">Clinic Phone</label>
+          {{ form.clinic_phone }}{{ form.clinic_phone.errors }}
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.clinic_subtitle.id_for_label }}">Subtitle / Tagline</label>
+          {{ form.clinic_subtitle }}{{ form.clinic_subtitle.errors }}
+        </div>
+        <div class="form-group col-span-2">
+          <label for="{{ form.clinic_address.id_for_label }}">Clinic Address</label>
+          {{ form.clinic_address }}{{ form.clinic_address.errors }}
+        </div>
+      </div>
+
+      <hr>
+      <div class="pane-subheading">Booking Settings</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="{{ form.consult_time_minutes.id_for_label }}">Consult Time (minutes per slot) <span class="req">*</span></label>
+          {{ form.consult_time_minutes }}
+          <span class="help-text">Default = 10 mins. Splits clinic hours into booking slots.</span>
+          {{ form.consult_time_minutes.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.max_booking_days.id_for_label }}">Max Booking Days from Today <span class="req">*</span></label>
+          {{ form.max_booking_days }}
+          <span class="help-text">Default = 14 days. Only these many days are shown &amp; bookable on the calendar.</span>
+          {{ form.max_booking_days.errors }}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Settings</button>
+        <a href="{% url 'clinic_hours_list' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

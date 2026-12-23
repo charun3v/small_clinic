@@ -1,54 +1,117 @@
 {% extends "base.html" %}
 {% block topbar_actions %}
-  <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print Now</button>
+  <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print</button>
+  <a href="{% url 'visit_create' patient.pk %}" class="btn btn-secondary btn-sm">+ Add new Clinical Entry</a>
   <a href="{% url 'visit_detail' visit.pk %}" class="btn btn-secondary btn-sm">&larr; Back to Visit</a>
 {% endblock %}
 {% block content %}
-<div class="print-sheet">
-  <div class="rx-header">
-    <div>
-      <h2 style="margin:0;color:var(--primary);">{{ CLINIC_NAME }}</h2>
-      <div class="help-text">{{ CLINIC_ADDRESS }} &bull; {{ CLINIC_PHONE }}</div>
-    </div>
-    <div style="text-align:right;">
-      <strong>{{ visit.attending_doctor.display_name|default:"Attending Physician" }}</strong>
-      {% if visit.attending_doctor.specialization %}<div class="help-text">{{ visit.attending_doctor.specialization }}</div>{% endif %}
-      {% if visit.attending_doctor.registration_number %}<div class="help-text">Reg: {{ visit.attending_doctor.registration_number }}</div>{% endif %}
-    </div>
+<div class="preview-toolbar no-print">
+  <span class="help-text"><strong>Print Preview</strong> — Calibri 10pt, paragraph style. Click <strong>Print</strong> when ready.</span>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print</button>
+    <a href="{% url 'visit_detail' visit.pk %}" class="btn btn-secondary btn-sm">Close Preview</a>
   </div>
+</div>
 
-  <div class="detail-grid" style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-    <div><span class="detail-item-label">Patient:</span> <strong>{{ patient.full_name }}</strong> ({{ patient.uhid }})</div>
-    <div><span class="detail-item-label">Age / Gender:</span> {{ patient.age }}y / {{ patient.get_gender_display }}</div>
-    <div><span class="detail-item-label">Date:</span> {{ visit.visit_date|date:"d M Y, H:i" }}</div>
-    <div><span class="detail-item-label">Phone:</span> {{ patient.phone }}</div>
-    <div><span class="detail-item-label">ABHA ID:</span> {{ patient.abha_id|default:"—" }}</div>
-    <div><span class="detail-item-label">Vitals:</span>
-      {% if visit.blood_pressure %}BP {{ visit.blood_pressure }}{% endif %}
-      {% if visit.pulse_bpm %} &bull; PR {{ visit.pulse_bpm }}{% endif %}
-      {% if visit.temperature_f %} &bull; T {{ visit.temperature_f }}°F{% endif %}
-      {% if visit.spo2_percent %} &bull; SpO₂ {{ visit.spo2_percent }}%{% endif %}
-      {% if visit.weight_kg %} &bull; Wt {{ visit.weight_kg }}kg{% endif %}
+<div class="preview-stage">
+  <div class="print-sheet rx-para-sheet">
+    <!-- Clinic & Doctor Header -->
+    <div class="rx-para-header">
+      <div>
+        <div class="rx-clinic-name">{{ CLINIC_NAME }}</div>
+        <div class="rx-muted">{{ CLINIC_ADDRESS }} &bull; {{ CLINIC_PHONE }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div><strong>{{ visit.attending_doctor.display_name|default:"Attending Physician" }}</strong></div>
+        {% if visit.attending_doctor.qualification %}<div class="rx-muted">{{ visit.attending_doctor.qualification }}</div>{% endif %}
+        {% if visit.attending_doctor.registration_number %}<div class="rx-muted">{{ visit.attending_doctor.registration_number }}</div>{% endif %}
+      </div>
+    </div>
+
+    <!-- Patient Details in 2 Rows -->
+    <table class="rx-patient-table">
+      <tr>
+        <td><strong>Name:</strong> {{ patient.full_name }} ({{ patient.uhid }})</td>
+        <td><strong>Age / Sex:</strong> {{ patient.age }}y / {{ patient.get_gender_display }}</td>
+        <td><strong>Date of Consultation:</strong> {% if visit.consult_date %}{{ visit.consult_date|date:"d-M-Y" }}{% else %}{{ visit.visit_date|date:"d-M-Y" }}{% endif %}</td>
+      </tr>
+      <tr>
+        <td><strong>Phone:</strong> {{ patient.phone }}</td>
+        <td colspan="2"><strong>ABHA ID:</strong> {{ patient.abha_id|default:"—" }}</td>
+      </tr>
+    </table>
+
+    <!-- History -->
+    {% if visit.history %}
+    <p class="rx-para"><strong>History:</strong> <span class="rx-para-inline">{{ visit.history }}</span></p>
+    {% endif %}
+
+    <!-- Clinical Details & Vitals (only recorded items shown, no "Vitals:" label) -->
+    {% if visit.chief_complaints or visit.pulse_bpm or visit.blood_pressure or visit.temperature_f or visit.spo2_percent or visit.weight_kg or visit.height_cm %}
+    <div class="rx-para">
+      <strong>Clinical Details:</strong>
+      {% if visit.chief_complaints %}
+        <div class="rx-para-text">{{ visit.chief_complaints }}</div>
+      {% endif %}
+      {% if visit.pulse_bpm or visit.blood_pressure or visit.temperature_f or visit.spo2_percent or visit.weight_kg or visit.height_cm %}
+      <div class="rx-vitals-line">
+        {% if visit.pulse_bpm %}<span><strong>Pulse:</strong> {{ visit.pulse_bpm }} bpm</span>{% endif %}
+        {% if visit.blood_pressure %}<span><strong>BP:</strong> {{ visit.blood_pressure }} mmHg</span>{% endif %}
+        {% if visit.temperature_f %}<span><strong>Temperature:</strong> {{ visit.temperature_f }} &deg;F</span>{% endif %}
+        {% if visit.spo2_percent %}<span><strong>SpO2:</strong> {{ visit.spo2_percent }}%</span>{% endif %}
+        {% if visit.weight_kg %}<span><strong>Weight:</strong> {{ visit.weight_kg }} kg</span>{% endif %}
+        {% if visit.height_cm %}<span><strong>Height:</strong> {{ visit.height_cm }} cm</span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if visit.examination_notes %}
+    <p class="rx-para"><strong>Examination Findings:</strong> <span class="rx-para-inline">{{ visit.examination_notes }}</span></p>
+    {% endif %}
+
+    {% if visit.investigation_ordered %}
+    <p class="rx-para"><strong>Investigation Ordered:</strong> <span class="rx-para-inline">{{ visit.investigation_ordered }}</span></p>
+    {% endif %}
+
+    {% if visit.impression %}
+    <p class="rx-para"><strong>Impression:</strong> <span class="rx-para-inline">{{ visit.impression }}</span></p>
+    {% endif %}
+
+    {% if visit.plan %}
+    <p class="rx-para"><strong>Plan/Discussion:</strong> <span class="rx-para-inline">{{ visit.plan }}</span></p>
+    {% endif %}
+
+    {% if visit.advice %}
+    <p class="rx-para"><strong>Advice:</strong> <span class="rx-para-inline">{{ visit.advice }}</span></p>
+    {% endif %}
+
+    {% if visit.follow_up_plan or visit.follow_up_date %}
+    <p class="rx-para">
+      <strong>Follow-up Plan:</strong>
+      <span class="rx-para-inline">{{ visit.follow_up_plan }}{% if visit.follow_up_date %}{% if visit.follow_up_plan %} — {% endif %}Next Visit: {{ visit.follow_up_date|date:"d-M-Y" }}{% endif %}</span>
+    </p>
+    {% endif %}
+
+    <div class="rx-signature-row">
+      <div class="rx-muted">{{ CLINIC_NAME }}</div>
+      <div class="rx-signature-block">
+        {% if visit.attending_doctor %}
+          <div><strong>{{ visit.attending_doctor.display_name }}</strong></div>
+          {% if visit.attending_doctor.qualification %}<div>{{ visit.attending_doctor.qualification }}</div>{% endif %}
+          {% if visit.attending_doctor.registration_number %}<div>{{ visit.attending_doctor.registration_number }}</div>{% endif %}
+          {% if visit.attending_doctor.designation %}<div class="rx-sig-designation">{{ visit.attending_doctor.designation }}</div>{% endif %}
+        {% else %}
+          <div><strong>Doctor Signature</strong></div>
+        {% endif %}
+      </div>
     </div>
   </div>
+</div>
 
-  {% if visit.chief_complaints %}<div class="clinical-section"><h4>Clinical Details</h4><p>{{ visit.chief_complaints }}</p></div>{% endif %}
-  {% if visit.impression %}<div class="clinical-section"><h4>Impression</h4><p>{{ visit.impression }}</p></div>{% endif %}
-  {% if visit.investigation_ordered %}<div class="clinical-section"><h4>Investigation Ordered</h4><p>{{ visit.investigation_ordered }}</p></div>{% endif %}
-  {% if visit.plan %}<div class="clinical-section"><h4>Plan</h4><p>{{ visit.plan }}</p></div>{% endif %}
-  {% if visit.advice %}<div class="clinical-section"><h4>Advice</h4><p>{{ visit.advice }}</p></div>{% endif %}
-  {% if visit.follow_up_plan or visit.follow_up_date %}
-  <div class="clinical-section">
-    <h4>Follow-up Plan</h4>
-    <p>{{ visit.follow_up_plan }}{% if visit.follow_up_date %}{% if visit.follow_up_plan %} — {% endif %}Next Visit: {{ visit.follow_up_date|date:"d M Y" }}{% endif %}</p>
-  </div>
-  {% endif %}
-
-  <div style="margin-top:46px;display:flex;justify-content:space-between;align-items:flex-end;">
-    <div class="help-text">Generated from {{ CLINIC_NAME }}</div>
-    <div style="text-align:center;border-top:1px solid var(--text);padding-top:6px;min-width:190px;">
-      <strong>{{ visit.attending_doctor.display_name|default:"Doctor Signature" }}</strong>
-    </div>
-  </div>
+<div class="no-print" style="display:flex;justify-content:center;gap:8px;margin-top:12px;">
+  <button type="button" onclick="window.print()" class="btn btn-primary">Print</button>
+  <a href="{% url 'visit_create' patient.pk %}" class="btn btn-secondary">+ Add new Clinical Entry</a>
+  <a href="{% url 'visit_detail' visit.pk %}" class="btn btn-secondary">&larr; Back to Visit</a>
 </div>
 {% endblock %}

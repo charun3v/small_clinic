@@ -19,9 +19,14 @@ class StaffCreateForm(UserCreationForm):
             "role",
             "phone",
             "specialization",
+            "qualification",
+            "designation",
             "registration_number",
             "is_active",
         ]
+        widgets = {
+            "designation": forms.Textarea(attrs={"rows": 3, "placeholder": "e.g. Senior Consultant\nCareWell Clinic"}),
+        }
 
 
 class StaffUpdateForm(forms.ModelForm):
@@ -44,9 +49,14 @@ class StaffUpdateForm(forms.ModelForm):
             "role",
             "phone",
             "specialization",
+            "qualification",
+            "designation",
             "registration_number",
             "is_active",
         ]
+        widgets = {
+            "designation": forms.Textarea(attrs={"rows": 3, "placeholder": "e.g. Senior Consultant\nCareWell Clinic"}),
+        }
 
     def save(self, commit=True):
         user = super().save(commit=False)

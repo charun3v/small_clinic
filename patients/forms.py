@@ -14,6 +14,7 @@ class PatientForm(forms.ModelForm):
                 "placeholder": "91-1234-5678-9012",
                 "data-abha-format": "true",
                 "maxlength": "17",
+                "class": "input-abha",
             }
         ),
         help_text="Enter 14-digit Ayushman Bharat Health Account number (auto-formatted).",
@@ -34,12 +35,24 @@ class PatientForm(forms.ModelForm):
             "blood_group",
             "allergies",
             "emergency_contact",
+            "emergency_contact_phone",
         ]
         widgets = {
-            "date_of_birth": forms.DateInput(attrs={"type": "date"}),
-            "address": forms.Textarea(attrs={"rows": 2}),
-            "allergies": forms.Textarea(attrs={"rows": 2, "placeholder": "e.g. Penicillin, Sulfa drugs (leave blank if none)"}),
-            "abha_address": forms.TextInput(attrs={"placeholder": "name@abdm"}),
+            "full_name": forms.TextInput(attrs={"class": "input-name", "placeholder": "Full name"}),
+            "age": forms.NumberInput(attrs={"min": 0, "max": 9999, "class": "input-age", "placeholder": "Age"}),
+            "date_of_birth": forms.DateInput(attrs={"type": "date", "class": "input-date"}),
+            "gender": forms.Select(attrs={"class": "input-gender"}),
+            "phone": forms.TextInput(attrs={"maxlength": "12", "class": "input-phone", "placeholder": "Phone number"}),
+            "address": forms.Textarea(attrs={"rows": 2, "placeholder": "Address"}),
+            "allergies": forms.Textarea(
+                attrs={"rows": 2, "placeholder": "e.g. Penicillin, Sulfa drugs (leave blank if none)"}
+            ),
+            "abha_address": forms.TextInput(attrs={"placeholder": "name@abdm", "class": "input-abha-addr"}),
+            "blood_group": forms.TextInput(attrs={"maxlength": "10", "class": "input-blood", "placeholder": "e.g. O+"}),
+            "emergency_contact": forms.TextInput(attrs={"class": "input-emg-name", "placeholder": "Contact name"}),
+            "emergency_contact_phone": forms.TextInput(
+                attrs={"maxlength": "12", "class": "input-phone", "placeholder": "Phone number"}
+            ),
         }
 
     def clean_abha_id(self):

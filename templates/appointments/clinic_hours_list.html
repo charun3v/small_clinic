@@ -1,22 +1,138 @@
 {% extends "base.html" %}
 {% block topbar_actions %}
   {% if can_edit %}
-    <a href="{% url 'clinic_hours_create' %}" class="btn btn-primary btn-sm">+ Add Day / Shift</a>
+    <a href="{% url 'clinic_settings' %}" class="btn btn-secondary btn-sm">Clinic &amp; Consult Time Settings</a>
+    <a href="{% url 'template_create' %}" class="btn btn-primary btn-sm">+ New Working Hour Template</a>
   {% endif %}
 {% endblock %}
 {% block content %}
+<div class="alert alert-teal" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+  <span>
+    <strong>Clinic:</strong> {{ CLINIC_NAME }} &nbsp;&bull;&nbsp;
+    <strong>Default Consult Time:</strong> {{ consult_minutes }} mins per slot &nbsp;&bull;&nbsp;
+    <strong>Max Booking Window:</strong> {{ max_booking_days }} days
+  </span>
+  {% if can_edit %}
+    <a href="{% url 'clinic_settings' %}" class="btn btn-secondary btn-sm">Edit Clinic Name, Address &amp; Consult Time</a>
+  {% endif %}
+</div>
+
+<!-- Working Hour Templates Section -->
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Day-of-Week Active Clinic Hours (From – To)</h2>
-    <span class="help-text">You can add multiple shifts per day (e.g. Morning &amp; Evening).</span>
+    <h2 class="card-title">Working Hour Templates</h2>
+    {% if can_edit %}
+      <a href="{% url 'template_create' %}" class="btn btn-primary btn-sm">+ Add Template</a>
+    {% endif %}
   </div>
   <div class="table-wrap">
     <table>
       <thead>
         <tr>
-          <th>Day</th>
+          <th>Template Name</th>
+          <th>Doctor / Consultant</th>
+          <th>Shifts</th>
+          <th>Default</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in templates %}
+        <tr {% if selected_template and selected_template.pk == t.pk %}style="background:#e6f1f8;"{% endif %}>
+          <td>
+            <a href="{% url 'clinic_hours_list' %}?template={{ t.pk }}"><strong>{{ t.name }}</strong></a>
+            {% if t.description %}<div class="help-text">{{ t.description }}</div>{% endif %}
+          </td>
+          <td>{% if t.doctor %}{{ t.doctor.display_name }}{% else %}<span class="help-text">Clinic-wide</span>{% endif %}</td>
+          <td>{{ t.shifts.count }} shift{{ t.shifts.count|pluralize }}</td>
+          <td>{% if t.is_default %}<span class="badge badge-teal">Default</span>{% else %}—{% endif %}</td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'clinic_hours_list' %}?template={{ t.pk }}" class="btn btn-secondary btn-sm">View Hours</a>
+              <a href="{% url 'appointment_create' %}?template={{ t.pk }}" class="btn btn-secondary btn-sm">Book on Calendar</a>
+              {% if can_edit %}
+                <a href="{% url 'template_edit' t.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="{% url 'template_delete' t.pk %}" data-confirm="Delete template '{{ t.name }}' and all its shifts?">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty-state">No working hour templates yet. Create one (e.g. "UB Evening").</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Quick-apply a shift across multiple days (Admin only, when a template is selected) -->
+{% if can_edit and selected_template %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Quick Add Working Hours to &ldquo;{{ selected_template.name }}&rdquo;</h2>
+    <span class="help-text">Example: 15:30 to 19:00 on Mon–Sat</span>
+  </div>
+  <div class="card-body compact">
+    <form method="post" action="{% url 'template_quick_apply' selected_template.pk %}">
+      {% csrf_token %}
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>From</label>
+          {{ quick_form.start_time }}
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>To</label>
+          {{ quick_form.end_time }}
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Label (optional)</label>
+          {{ quick_form.shift_label }}
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Days</label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;padding:3px 0;">
+            {% for checkbox in quick_form.days %}
+              <label style="font-weight:500;display:inline-flex;align-items:center;gap:3px;cursor:pointer;">
+                {{ checkbox.tag }} {{ checkbox.choice_label|slice:":3" }}
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+        <input type="hidden" name="is_active" value="on">
+        <button type="submit" class="btn btn-primary btn-sm">Apply to Selected Days</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Day-of-Week Schedule Table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      {% if selected_template %}
+        Day-of-Week Hours — {{ selected_template.name }}{% if selected_template.doctor %} ({{ selected_template.doctor.display_name }}){% endif %}
+      {% else %}
+        All Day-of-Week Clinic Hours
+      {% endif %}
+    </h2>
+    <div class="table-actions">
+      <a href="{% url 'clinic_hours_list' %}?template=all" class="btn btn-secondary btn-sm">Show All</a>
+      {% if can_edit %}
+        <a href="{% url 'clinic_hours_create' %}{% if selected_template %}?template={{ selected_template.pk }}{% endif %}" class="btn btn-primary btn-sm">+ Add Single Shift</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:120px;">Day</th>
           <th>Active Hours / Shifts</th>
-          {% if can_edit %}<th style="width:130px;">Action</th>{% endif %}
+          {% if can_edit %}<th style="width:110px;">Action</th>{% endif %}
         </tr>
       </thead>
       <tbody>
@@ -25,9 +141,9 @@
           <td><strong>{{ item.day_label }}</strong></td>
           <td>
             {% if item.shifts %}
-              <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;flex-direction:column;gap:5px;">
                 {% for s in item.shifts %}
-                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   {% if s.is_active %}
                     <span class="badge badge-green">Open</span>
                   {% else %}
@@ -35,6 +151,7 @@
                   {% endif %}
                   <strong>{{ s.start_time|time:"H:i" }} &ndash; {{ s.end_time|time:"H:i" }}</strong>
                   {% if s.shift_label %}<span class="help-text">({{ s.shift_label }})</span>{% endif %}
+                  {% if not selected_template and s.template %}<span class="badge badge-teal">{{ s.template.name }}</span>{% endif %}
                   {% if can_edit %}
                     <a href="{% url 'clinic_hours_edit' s.pk %}" class="btn btn-secondary btn-sm">Edit</a>
                     <form method="post" action="{% url 'clinic_hours_delete' s.pk %}" data-confirm="Remove this shift?" style="display:inline;">
@@ -51,7 +168,7 @@
           </td>
           {% if can_edit %}
           <td>
-            <a href="{% url 'clinic_hours_create' %}?day={{ item.day_val }}" class="btn btn-secondary btn-sm">+ Add Shift</a>
+            <a href="{% url 'clinic_hours_create' %}?day={{ item.day_val }}{% if selected_template %}&template={{ selected_template.pk }}{% endif %}" class="btn btn-secondary btn-sm">+ Add Shift</a>
           </td>
           {% endif %}
         </tr>

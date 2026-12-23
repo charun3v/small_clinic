@@ -28,7 +28,7 @@
   {% if not show_all %}
   <div class="card-body compact" style="border-bottom:1px solid var(--border);background:var(--surface-alt);">
     {% if day_status.is_holiday %}
-      <span class="badge badge-red">Holiday</span> <strong>{{ day_status.holiday_name }}</strong> — No bookings allowed on {{ selected_date|date:"D, d M Y" }}.
+      <span class="badge badge-red">Holiday</span> <strong>{{ day_status.holiday_name }}</strong> — No bookings allowed on {{ selected_date|date:"D, d-M-Y" }}.
     {% elif not day_status.is_open %}
       <span class="badge badge-amber">Closed</span> Clinic is closed on {{ day_status.day_name }}s.
     {% else %}
@@ -58,7 +58,7 @@
         <tr>
           <td>
             <strong>{{ a.appointment_time|time:"H:i" }}</strong>
-            <div class="help-text">{{ a.appointment_date|date:"d M Y" }}</div>
+            <div class="help-text">{{ a.appointment_date|date:"d-M-Y" }}</div>
           </td>
           <td>
             {% if a.patient %}

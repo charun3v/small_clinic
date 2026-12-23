@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.db.models.functions import Coalesce, TruncDate
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.models import User
@@ -33,7 +34,7 @@ def visit_list_view(request):
     )
 
 
-@roles_required(User.Role.ADMIN, User.Role.DOCTOR, User.Role.CONSULTANT, User.Role.NURSE)
+@roles_required(User.Role.ADMIN, User.Role.DOCTOR, User.Role.CONSULTANT, User.Role.NURSE, User.Role.CASHIER)
 def visit_create_view(request, patient_pk):
     patient = get_object_or_404(Patient, pk=patient_pk)
     appointment = None
@@ -43,44 +44,75 @@ def visit_create_view(request, patient_pk):
 
     is_clinician = request.user.can_edit_clinical
     FormClass = ClinicalVisitForm if is_clinician else VitalsForm
+    is_logged_in_doctor = request.user.role in (User.Role.DOCTOR, User.Role.CONSULTANT)
 
     initial = {}
-    if request.user.role in (User.Role.DOCTOR, User.Role.CONSULTANT):
+    if is_logged_in_doctor:
         initial["attending_doctor"] = request.user
     elif appointment and appointment.assigned_to_id:
         initial["attending_doctor"] = appointment.assigned_to_id
-    if appointment and appointment.reason:
+
+    # Only prepopulate Height from the patient's most recent entry with a recorded height
+    last_height = (
+        patient.visits.filter(height_cm__isnull=False)
+        .annotate(effective_date=Coalesce("consult_date", TruncDate("visit_date")))
+        .order_by("-effective_date", "-visit_date")
+        .values_list("height_cm", flat=True)
+        .first()
+    )
+    if last_height is not None:
+        initial["height_cm"] = last_height
+
+    if is_clinician and appointment and appointment.reason:
         initial["chief_complaints"] = appointment.reason
 
+    form_kwargs = {"user": request.user} if is_clinician else {}
     if request.method == "POST":
-        form = FormClass(request.POST)
+        form = FormClass(request.POST, **form_kwargs)
         if form.is_valid():
             visit = form.save(commit=False)
             visit.patient = patient
             visit.appointment = appointment
             visit.recorded_by = request.user
+            if is_logged_in_doctor:
+                visit.attending_doctor = request.user
             visit.save()
             if appointment:
                 appointment.patient = patient
                 appointment.status = (
-                    Appointment.Status.COMPLETED if is_clinician else Appointment.Status.IN_CONSULTATION
+                    Appointment.Status.COMPLETED if is_clinician else Appointment.Status.CHECKED_IN
                 )
                 appointment.save(update_fields=["patient", "status", "updated_at"])
-            messages.success(request, f"Saved visit record #{visit.pk} for {patient.full_name}.")
-            return redirect("visit_detail", pk=visit.pk)
+            messages.success(
+                request,
+                f"Saved {'visit record' if is_clinician else 'vitals'} for {patient.full_name}.",
+            )
+            if request.user.can_view_clinical:
+                return redirect("visit_detail", pk=visit.pk)
+            return redirect("patient_detail", pk=patient.pk)
     else:
-        form = FormClass(initial=initial)
+        form = FormClass(initial=initial, **form_kwargs)
+
+    previous_visits = (
+        patient.visits.select_related("attending_doctor")
+        .annotate(effective_date=Coalesce("consult_date", TruncDate("visit_date")))
+        .order_by("-effective_date", "-visit_date")
+        if request.user.can_view_clinical
+        else []
+    )
 
     return render(
         request,
         "clinical/visit_form.html",
         {
-            "page_title": f"New {'Clinical Record' if is_clinician else 'Vitals / Triage'} — {patient.full_name}",
+            "page_title": f"New {'Clinical Record' if is_clinician else 'Vitals Entry'} — {patient.full_name}",
             "patient": patient,
             "appointment": appointment,
             "form": form,
             "is_clinician": is_clinician,
+            "is_logged_in_doctor": is_logged_in_doctor,
             "is_new": True,
+            "previous_visits": previous_visits,
         },
     )
 
@@ -103,31 +135,44 @@ def visit_detail_view(request, pk):
     )
 
 
-@roles_required(User.Role.ADMIN, User.Role.DOCTOR, User.Role.CONSULTANT, User.Role.NURSE)
+@roles_required(User.Role.ADMIN, User.Role.DOCTOR, User.Role.CONSULTANT)
 def visit_edit_view(request, pk):
     visit = get_object_or_404(Visit.objects.select_related("patient"), pk=pk)
-    is_clinician = request.user.can_edit_clinical
-    FormClass = ClinicalVisitForm if is_clinician else VitalsForm
+    is_clinician = True
+    is_logged_in_doctor = request.user.role in (User.Role.DOCTOR, User.Role.CONSULTANT)
+    form_kwargs = {"user": request.user}
 
     if request.method == "POST":
-        form = FormClass(request.POST, instance=visit)
+        form = ClinicalVisitForm(request.POST, instance=visit, **form_kwargs)
         if form.is_valid():
-            form.save()
+            updated = form.save(commit=False)
+            if is_logged_in_doctor:
+                updated.attending_doctor = request.user
+            updated.save()
             messages.success(request, f"Updated visit #{visit.pk} for {visit.patient.full_name}.")
             return redirect("visit_detail", pk=visit.pk)
     else:
-        form = FormClass(instance=visit)
+        form = ClinicalVisitForm(instance=visit, **form_kwargs)
+
+    previous_visits = (
+        visit.patient.visits.exclude(pk=visit.pk)
+        .select_related("attending_doctor")
+        .annotate(effective_date=Coalesce("consult_date", TruncDate("visit_date")))
+        .order_by("-effective_date", "-visit_date")
+    )
 
     return render(
         request,
         "clinical/visit_form.html",
         {
-            "page_title": f"Edit {'Clinical Record' if is_clinician else 'Vitals'} — Visit #{visit.pk}",
+            "page_title": f"Edit Clinical Record — Visit #{visit.pk}",
             "visit": visit,
             "patient": visit.patient,
             "form": form,
             "is_clinician": is_clinician,
+            "is_logged_in_doctor": is_logged_in_doctor,
             "is_new": False,
+            "previous_visits": previous_visits,
         },
     )
 
@@ -138,5 +183,5 @@ def visit_print_view(request, pk):
     return render(
         request,
         "clinical/visit_print.html",
-        {"page_title": f"Clinical Summary — {visit.patient.full_name}", "visit": visit, "patient": visit.patient},
+        {"page_title": f"Print Preview — {visit.patient.full_name}", "visit": visit, "patient": visit.patient},
     )

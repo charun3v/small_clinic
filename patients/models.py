@@ -77,7 +77,10 @@ class Patient(models.Model):
 
     blood_group = models.CharField(max_length=10, blank=True)
     allergies = models.TextField(blank=True, help_text="Known drug or food allergies.")
-    emergency_contact = models.CharField(max_length=100, blank=True)
+    emergency_contact = models.CharField(max_length=100, blank=True, verbose_name="Emergency Contact Name")
+    emergency_contact_phone = models.CharField(
+        max_length=12, blank=True, verbose_name="Emergency Contact Number"
+    )
 
     registered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

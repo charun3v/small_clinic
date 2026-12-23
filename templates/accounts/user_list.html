@@ -23,7 +23,7 @@
           <th>Name</th>
           <th>Role</th>
           <th>Phone</th>
-          <th>Specialization / Reg No.</th>
+          <th>Qualification / MC Number</th>
           <th>Status</th>
           <th>Action</th>
         </tr>
@@ -36,8 +36,8 @@
           <td><span class="badge badge-teal">{{ u.get_role_display }}</span></td>
           <td>{{ u.phone|default:"—" }}</td>
           <td>
-            {{ u.specialization|default:"—" }}
-            {% if u.registration_number %}<div class="help-text">Reg: {{ u.registration_number }}</div>{% endif %}
+            {{ u.qualification|default:u.specialization|default:"—" }}
+            {% if u.registration_number %}<div class="help-text">{{ u.registration_number }}</div>{% endif %}
           </td>
           <td>
             {% if u.is_active %}<span class="badge badge-green">Active</span>

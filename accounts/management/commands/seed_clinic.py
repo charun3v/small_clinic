@@ -5,7 +5,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from accounts.models import User
-from appointments.models import Appointment, ClinicHours, Holiday
+from appointments.models import Appointment, ClinicHours, ClinicHoursTemplate, Holiday
 from appointments.services import is_time_within_clinic_hours
 from billing.models import Invoice
 from clinical.models import Visit
@@ -44,10 +44,21 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.SUCCESS(f"Created user: {username} ({role})"))
             created_users[username] = user
 
-        # 2. Default Active Clinic Hours (Mon-Fri split shifts, Sat morning, Sun closed)
-        if not ClinicHours.objects.exists():
+        # 2. Default Working Hour Templates & Active Clinic Hours
+        default_tpl, _ = ClinicHoursTemplate.objects.get_or_create(
+            name="Default Clinic Hours",
+            defaults={
+                "description": "Main outpatient schedule",
+                "is_default": True,
+            },
+        )
+        # Attach any legacy un-templated shifts to Default Clinic Hours
+        ClinicHours.objects.filter(template__isnull=True).update(template=default_tpl)
+
+        if not default_tpl.shifts.exists():
             for day in range(0, 5):  # Mon-Fri
                 ClinicHours.objects.create(
+                    template=default_tpl,
                     day_of_week=day,
                     shift_label="Morning",
                     start_time=time(9, 0),
@@ -55,6 +66,7 @@ class Command(BaseCommand):
                     is_active=True,
                 )
                 ClinicHours.objects.create(
+                    template=default_tpl,
                     day_of_week=day,
                     shift_label="Evening",
                     start_time=time(16, 0),
@@ -62,6 +74,7 @@ class Command(BaseCommand):
                     is_active=True,
                 )
             ClinicHours.objects.create(
+                template=default_tpl,
                 day_of_week=5,  # Saturday
                 shift_label="Morning",
                 start_time=time(9, 0),
@@ -69,6 +82,27 @@ class Command(BaseCommand):
                 is_active=True,
             )
             self.stdout.write(self.style.SUCCESS("Seeded default weekly clinic hours (Mon-Sat)."))
+
+        # Example doctor-specific template: "UB Evening" (15:30 - 19:00)
+        ub_tpl, ub_created = ClinicHoursTemplate.objects.get_or_create(
+            name="UB Evening",
+            defaults={
+                "doctor": created_users["consultant"],
+                "description": "Evening session 15:30 to 19:00",
+                "is_default": False,
+            },
+        )
+        if ub_created:
+            for day in range(0, 6):  # Mon-Sat
+                ClinicHours.objects.create(
+                    template=ub_tpl,
+                    day_of_week=day,
+                    shift_label="Evening",
+                    start_time=time(15, 30),
+                    end_time=time(19, 0),
+                    is_active=True,
+                )
+            self.stdout.write(self.style.SUCCESS("Seeded 'UB Evening' template (15:30-19:00)."))
 
         # 3. Sample Holidays
         year = timezone.localdate().year
