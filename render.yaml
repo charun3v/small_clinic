@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: small-clinic-demo
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "python manage.py migrate --noinput && python manage.py seed_clinic && gunicorn clinic_project.wsgi:application --bind 0.0.0.0:$PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: SERVE_MEDIA_DEMO
+        value: "True"
